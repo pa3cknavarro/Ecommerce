@@ -5,14 +5,14 @@
 ## Prerequisites
 
 - Node.js and npm
-- .NET 8 SDK
+- .NET 11 SDK
 
 ## Run locally
 
 Start the API from the repository root:
 
 ```powershell
-dotnet run --project Ecommerce.Api --urls http://127.0.0.1:5001
+dotnet run --project Ecommerce.Api
 ```
 
 In another terminal:
@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL, normally `http://localhost:5173`. The development proxy forwards `/api` requests to `http://127.0.0.1:5001`.
+Open the Vite URL, normally `http://localhost:5173`. The development proxy forwards `/api` requests to the API launch profile at `https://localhost:53330`.
 
 The Development API seed includes `demo` / `demo` for a customer and `admin` / `admin-local-only` for administrator access. These local-only credentials must be changed before deployment.
 

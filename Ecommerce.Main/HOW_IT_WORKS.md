@@ -31,7 +31,7 @@ The API uses PostgreSQL via `ConnectionStrings__EcommerceDb`; Development falls 
 From the repository root:
 
 ```powershell
-dotnet run --project Ecommerce.Api --urls http://127.0.0.1:5001
+dotnet run --project Ecommerce.Api
 ```
 
 In another terminal:
@@ -42,4 +42,4 @@ npm install
 npm run dev
 ```
 
-The Vite server runs on port 5173 and proxies `/api` requests to the API on port 5001.
+The Vite server runs on port 5173 and proxies `/api` requests to the API's HTTPS launch URL at `https://localhost:53330`.
