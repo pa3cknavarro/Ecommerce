@@ -29,7 +29,7 @@ $env:ConnectionStrings__EcommerceDb = "Host=localhost;Port=5432;Database=ecommer
 Start the API from the repository root:
 
 ```powershell
-dotnet run --project Ecommerce.Api --urls http://127.0.0.1:5001
+dotnet run --project Ecommerce.Api
 ```
 
 In another terminal, start the frontend:
@@ -40,7 +40,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API's Swagger UI is available at `http://127.0.0.1:5001/swagger`.
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API launch profile serves Swagger at `https://localhost:53330/swagger`.
 
 ## Build and checks
 
