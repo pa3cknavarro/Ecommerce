@@ -24,6 +24,7 @@ npm run dev
 ```
 
 Open the Vite URL, normally `http://localhost:5173`. The development proxy forwards `/api` requests to the API launch profile at `https://localhost:53330`.
+Set `ECOMMERCE_API_KEY` in the environment where Vite is started to override the development proxy key without exposing it in browser code.
 
 The Development API seed includes `demo` / `demo` for a customer and `admin` / `admin-local-only` for administrator access. These local-only credentials must be changed before deployment.
 
