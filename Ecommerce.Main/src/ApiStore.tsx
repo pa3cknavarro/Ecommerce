@@ -3,10 +3,11 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 // Imports structured API errors and typed product models from the centralized client.
-import { EcommerceApiError, Product, ecommerceApi } from './api'
+import { Category, EcommerceApiError, Product, ecommerceApi } from './api'
 import { useAuth } from './lib/AuthContext'
 import CustomerMenu from '../components/store/CustomerMenu'
 import NotificationBell from '../components/store/NotificationBell'
+import ProductCard from '../components/store/ProductCard'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -59,6 +60,7 @@ export default function App() {
   const [tab, setTab] = useState<'shop' | 'cart' | 'locations'>('shop')
   // Tracks the product search field value.
   const [search, setSearch] = useState('')
+  const [categoryId, setCategoryId] = useState('')
   // Tracks user-visible API or validation errors.
   const [error, setError] = useState('')
   // Loads the cart from browser storage and tracks subsequent cart changes.
@@ -76,12 +78,16 @@ export default function App() {
     queryFn: ecommerceApi.getCustomerProfile,
     enabled: Boolean(user?.customerId),
   })
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => ecommerceApi.getCategories(),
+  })
   // Caches product search results and exposes loading and error states.
   const productsQuery = useQuery({
-    // Separates cache entries for search and selected delivery province.
-    queryKey: ['products', search, provinceId],
+    // Separates cache entries for search, category, and delivery province.
+    queryKey: ['products', search, categoryId, provinceId],
     // Requests products while forwarding React Query cancellation.
-    queryFn: ({ signal }) => ecommerceApi.getProducts(search, undefined, 1, signal, provinceId || undefined),
+    queryFn: ({ signal }) => ecommerceApi.getProducts(search, categoryId || undefined, 1, signal, provinceId || undefined),
   })
   const ordersQuery = useQuery({
     queryKey: ['orders', user?.customerId],
@@ -250,11 +256,16 @@ export default function App() {
   // Returns the React storefront structure.
   return (
     // Provides the top-level document container.
-    <main>
+    <main className="storefront">
       {/* Displays the product name and navigation tabs. */}
       <header className="topbar">
-        {/* Names the storefront. */}
-        <h1>Ecommerce Main</h1>
+        <a className="brand-lockup" href="/store" aria-label="CVAEC storefront home">
+          <span className="brand-mark" aria-hidden="true">C</span>
+          <span>
+            <strong>CVAEC</strong>
+            <small>Farm &amp; Pet Supplies</small>
+          </span>
+        </a>
         {/* Allows switching among shop, cart, and location views. */}
         <nav>
           <NotificationBell />
@@ -281,18 +292,57 @@ export default function App() {
 
       {/* Renders the shop view when shop is selected. */}
       {tab === 'shop' && (
-        // Groups catalog controls and product cards.
-        <section>
+        <>
+          <section className="store-hero">
+            <div className="store-hero-copy">
+              <p className="store-eyebrow">CVAEC · Farm and pet supplies</p>
+              <h2>Find the supplies you need for every season.</h2>
+              <p>Browse the catalog, check availability, and add products to your cart.</p>
+              <button type="button" className="hero-action" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>
+                Explore the catalog
+              </button>
+            </div>
+            <div className="store-hero-art" aria-hidden="true">
+              <span className="hero-art-label">GROW · NOURISH · CARE</span>
+              <span className="hero-art-leaf">✳</span>
+              <strong>Rooted in<br />good care.</strong>
+              <span className="hero-art-dot" />
+            </div>
+          </section>
+
+        <section className="store-section" id="catalog">
           {/* Provides the search control. */}
           <div className="toolbar">
+            <div>
+              <p className="store-eyebrow">Shop by category</p>
+              <h2>Product catalog</h2>
+            </div>
             {/* Associates the search label with the input. */}
-            <label>
+            <label className="search-field">
               {/* Names the search field. */}
-              Search products
+              <span>Search products</span>
               {/* Updates the query cache key as the search term changes. */}
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search..." />
             </label>
           </div>
+          <div className="category-filters" aria-label="Filter products by category">
+            <button type="button" className={!categoryId ? 'selected' : ''} onClick={() => setCategoryId('')}>All products</button>
+            {categoriesQuery.data?.items.map((category: Category) => (
+              <button
+                type="button"
+                key={category.categoryId}
+                className={categoryId === category.categoryId ? 'selected' : ''}
+                onClick={() => setCategoryId(category.categoryId)}
+              >
+                {category.categoryName}
+              </button>
+            ))}
+          </div>
+          {categoriesQuery.isError && (
+            <p className="catalog-notice" role="alert">
+              {categoriesQuery.error instanceof EcommerceApiError ? categoriesQuery.error.apiError.detail : 'Unable to load product categories.'}
+            </p>
+          )}
           {/* Shows loading, error, or the returned product grid. */}
           {productsQuery.isPending ? <p>Loading products...</p> : productsQuery.isError ? (
             // Exposes a backend or generic product-loading error.
@@ -302,25 +352,17 @@ export default function App() {
             <div className="grid">
               {/* Maps each API product into a reusable card. */}
               {productsQuery.data?.items.map(product => (
-                // Identifies the card by the stable product GUID.
-                <article className="card" key={product.productId}>
-                  {/* Adds a text-based visual marker for the product. */}
-                  <div className="product-mark" aria-hidden="true">{product.productName[0]}</div>
-                  {/* Shows the product name. */}
-                  <h2>{product.productName}</h2>
-                  {/* Shows the product description. */}
-                  <p>{product.productDescription}</p>
-                  {/* Shows the configured price and unit or explains missing configuration. */}
-                  <strong>{product.defaultPrice ? `$${product.defaultPrice.price.toFixed(2)} / ${product.defaultPrice.unit}` : 'Price not set'}</strong>
-                  {/* Adds or disables cart action based on inventory state. */}
-                  <button disabled={!product.inStock || !product.defaultPrice} onClick={() => addToCart(product)}>
-                    {!product.inStock ? 'Out of stock' : product.defaultPrice ? 'Add to cart' : 'Unavailable'}
-                  </button>
-                </article>
+                <ProductCard
+                  key={product.productId}
+                  product={product}
+                  added={cart.some(item => item.product.productId === product.productId)}
+                  onAdd={addToCart}
+                />
               ))}
             </div>
           )}
         </section>
+        </>
       )}
 
       {/* Renders the cart and checkout view when cart is selected. */}
@@ -342,7 +384,7 @@ export default function App() {
                     {/* Shows product name and configured API unit price. */}
                     <div>
                       <strong>{item.product.productName}</strong>
-                      <small>${(item.product.defaultPrice?.price ?? 0).toFixed(2)} per {item.product.defaultPrice?.unit ?? 'unit'}</small>
+                      <small>₱{(item.product.defaultPrice?.price ?? 0).toFixed(2)} per {item.product.defaultPrice?.unit ?? 'unit'}</small>
                     </div>
                     {/* Allows quantity changes or removal at zero. */}
                     <input
@@ -360,7 +402,7 @@ export default function App() {
                 {/* Names the order summary. */}
                 <h3>Order summary</h3>
                 {/* Displays the memoized total. */}
-                <strong>${cartTotal.toFixed(2)}</strong>
+                <strong>₱{cartTotal.toFixed(2)}</strong>
                 {/* Prevents duplicate submissions while the mutation is pending. */}
                 <button type="submit" disabled={orderMutation.isPending}>
                   {orderMutation.isPending ? 'Placing order...' : 'Place order'}

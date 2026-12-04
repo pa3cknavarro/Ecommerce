@@ -1,5 +1,5 @@
 // Supplies React Testing Library helpers for mounting and querying the app.
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 // Supplies React Query's provider for isolated server-state tests.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -61,6 +61,16 @@ describe('Ecommerce Main', () => {
       // Reports one available page.
       totalPages: 1,
     })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [{
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        categoryName: 'Animal Feeds',
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 100,
+      totalPages: 1,
+    })
     // Replaces province loading to keep this test isolated from location requests.
     vi.spyOn(apiModule.ecommerceApi, 'getProvinces').mockResolvedValue({
       // Provides an empty location list.
@@ -78,5 +88,44 @@ describe('Ecommerce Main', () => {
     renderApp()
     // Waits for the mocked product to reach the DOM and asserts its visibility.
     expect(await screen.findByText('Cold Brew Coffee')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Animal Feeds' })).toBeInTheDocument()
+  })
+
+  it('filters products by the selected API category', async () => {
+    const getProducts = vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [{
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        categoryName: 'Animal Feeds',
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 100,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getProvinces').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: 'Animal Feeds' }))
+
+    expect(getProducts).toHaveBeenLastCalledWith(
+      '',
+      'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      1,
+      expect.any(AbortSignal),
+      undefined,
+    )
   })
 })
