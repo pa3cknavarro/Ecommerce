@@ -2,12 +2,15 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { LayoutGrid, Sprout } from 'lucide-react'
 // Imports structured API errors and typed product models from the centralized client.
 import { Category, EcommerceApiError, Product, ecommerceApi } from './api'
 import { useAuth } from './lib/AuthContext'
 import CustomerMenu from '../components/store/CustomerMenu'
 import NotificationBell from '../components/store/NotificationBell'
 import ProductCard from '../components/store/ProductCard'
+import BrandLogo from '../components/BrandLogo'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -154,6 +157,7 @@ export default function App() {
     // Recalculates only when the cart changes.
     [cart],
   )
+  const featuredImage = productsQuery.data?.items.find(product => product.productImageUrl)?.productImageUrl
 
   // Adds a product to the cart or increments an existing cart line.
   function addToCart(product: Product) {
@@ -260,14 +264,11 @@ export default function App() {
       {/* Displays the product name and navigation tabs. */}
       <header className="topbar">
         <a className="brand-lockup" href="/store" aria-label="CVAEC storefront home">
-          <span className="brand-mark" aria-hidden="true">C</span>
-          <span>
-            <strong>CVAEC</strong>
-            <small>Farm &amp; Pet Supplies</small>
-          </span>
+          <BrandLogo size="sm" />
         </a>
         {/* Allows switching among shop, cart, and location views. */}
         <nav>
+          {user?.role === 'Admin' && <Link className="admin-pill" to="/admin">Admin</Link>}
           <NotificationBell />
           <CustomerMenu
             user={user}
@@ -296,71 +297,77 @@ export default function App() {
           <section className="store-hero">
             <div className="store-hero-copy">
               <p className="store-eyebrow">CVAEC · Farm and pet supplies</p>
-              <h2>Find the supplies you need for every season.</h2>
-              <p>Browse the catalog, check availability, and add products to your cart.</p>
+              <h2>Everything your farm and pets need.</h2>
+              <p>Quality essentials for growing, nourishing, and caring—selected for your home and business.</p>
               <button type="button" className="hero-action" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>
-                Explore the catalog
+                Browse products
               </button>
             </div>
-            <div className="store-hero-art" aria-hidden="true">
-              <span className="hero-art-label">GROW · NOURISH · CARE</span>
-              <span className="hero-art-leaf">✳</span>
-              <strong>Rooted in<br />good care.</strong>
-              <span className="hero-art-dot" />
+            <div className="store-hero-art">
+              {featuredImage ? (
+                <img src={featuredImage} alt="" />
+              ) : (
+                <div className="hero-art-placeholder" aria-hidden="true">
+                  <Sprout className="h-28 w-28" strokeWidth={1} />
+                </div>
+              )}
             </div>
           </section>
 
         <section className="store-section" id="catalog">
-          {/* Provides the search control. */}
-          <div className="toolbar">
-            <div>
-              <p className="store-eyebrow">Shop by category</p>
-              <h2>Product catalog</h2>
+          <div className="catalog-layout">
+            <aside className="store-categories">
+              <p className="store-eyebrow">Categories</p>
+              <nav aria-label="Product categories">
+                <button type="button" className={!categoryId ? 'selected' : ''} onClick={() => setCategoryId('')}>
+                  <LayoutGrid aria-hidden="true" />
+                  <span>All products</span>
+                </button>
+                {categoriesQuery.data?.items.map((category: Category) => (
+                  <button
+                    type="button"
+                    key={category.categoryId}
+                    className={categoryId === category.categoryId ? 'selected' : ''}
+                    onClick={() => setCategoryId(category.categoryId)}
+                  >
+                    <Sprout aria-hidden="true" />
+                    <span>{category.categoryName}</span>
+                  </button>
+                ))}
+              </nav>
+              {categoriesQuery.isError && (
+                <p className="catalog-notice" role="alert">
+                  {categoriesQuery.error instanceof EcommerceApiError ? categoriesQuery.error.apiError.detail : 'Unable to load product categories.'}
+                </p>
+              )}
+            </aside>
+            <div className="catalog-main">
+              <div className="toolbar">
+                <div>
+                  <p className="store-eyebrow">Find what you need</p>
+                  <h2>Product catalog</h2>
+                </div>
+                <label className="search-field">
+                  <span>Search products</span>
+                  <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." />
+                </label>
+              </div>
+              {productsQuery.isPending ? <p>Loading products...</p> : productsQuery.isError ? (
+                <p role="alert">{productsQuery.error instanceof EcommerceApiError ? productsQuery.error.apiError.detail : 'Unable to load products.'}</p>
+              ) : (
+                <div className="grid">
+                  {productsQuery.data?.items.map(product => (
+                    <ProductCard
+                      key={product.productId}
+                      product={product}
+                      added={cart.some(item => item.product.productId === product.productId)}
+                      onAdd={addToCart}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-            {/* Associates the search label with the input. */}
-            <label className="search-field">
-              {/* Names the search field. */}
-              <span>Search products</span>
-              {/* Updates the query cache key as the search term changes. */}
-              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search..." />
-            </label>
           </div>
-          <div className="category-filters" aria-label="Filter products by category">
-            <button type="button" className={!categoryId ? 'selected' : ''} onClick={() => setCategoryId('')}>All products</button>
-            {categoriesQuery.data?.items.map((category: Category) => (
-              <button
-                type="button"
-                key={category.categoryId}
-                className={categoryId === category.categoryId ? 'selected' : ''}
-                onClick={() => setCategoryId(category.categoryId)}
-              >
-                {category.categoryName}
-              </button>
-            ))}
-          </div>
-          {categoriesQuery.isError && (
-            <p className="catalog-notice" role="alert">
-              {categoriesQuery.error instanceof EcommerceApiError ? categoriesQuery.error.apiError.detail : 'Unable to load product categories.'}
-            </p>
-          )}
-          {/* Shows loading, error, or the returned product grid. */}
-          {productsQuery.isPending ? <p>Loading products...</p> : productsQuery.isError ? (
-            // Exposes a backend or generic product-loading error.
-            <p role="alert">{productsQuery.error instanceof EcommerceApiError ? productsQuery.error.apiError.detail : 'Unable to load products.'}</p>
-          ) : (
-            // Displays returned products in a responsive card grid.
-            <div className="grid">
-              {/* Maps each API product into a reusable card. */}
-              {productsQuery.data?.items.map(product => (
-                <ProductCard
-                  key={product.productId}
-                  product={product}
-                  added={cart.some(item => item.product.productId === product.productId)}
-                  onAdd={addToCart}
-                />
-              ))}
-            </div>
-          )}
         </section>
         </>
       )}
@@ -368,7 +375,7 @@ export default function App() {
       {/* Renders the cart and checkout view when cart is selected. */}
       {tab === 'cart' && (
         // Groups cart state and order summary.
-        <section>
+        <section className="store-section">
           {/* Names the cart page. */}
           <h2>Cart</h2>
           {/* Shows an empty state or a submission form. */}
@@ -416,7 +423,7 @@ export default function App() {
       {/* Renders location selection when locations is selected. */}
       {tab === 'locations' && (
         // Groups the cascading location selectors.
-        <section>
+        <section className="store-section">
           {/* Names the location page. */}
           <h2>Delivery location</h2>
           {/* Arranges province, city, and barangay controls responsively. */}

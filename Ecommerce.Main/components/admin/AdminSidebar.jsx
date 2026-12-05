@@ -14,7 +14,7 @@ export default function AdminSidebar({ sections, active, onSelect }) {
 
   return (
     <>
-      <aside className="hidden w-56 shrink-0 lg:block">
+      <aside className="hidden w-64 shrink-0 lg:block xl:w-72">
         <nav className="sticky top-28 space-y-6">
           {sections.map((g) => (
             <div key={g.group}>

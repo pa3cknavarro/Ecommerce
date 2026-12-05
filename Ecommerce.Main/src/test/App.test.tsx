@@ -88,6 +88,8 @@ describe('Ecommerce Main', () => {
     renderApp()
     // Waits for the mocked product to reach the DOM and asserts its visibility.
     expect(await screen.findByText('Cold Brew Coffee')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'VAEC' })).toHaveAttribute('src', '/images/vaec-logo.png')
+    expect(screen.getByRole('navigation', { name: 'Product categories' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Animal Feeds' })).toBeInTheDocument()
   })
 
