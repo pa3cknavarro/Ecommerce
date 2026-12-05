@@ -37,7 +37,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-stone-50">
       <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-stone-50/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-10">
+        <div className="mx-auto flex max-w-[1800px] items-center justify-between px-5 py-4 lg:px-10">
           <div className="flex items-center gap-3">
             <BrandLogo size="sm" />
             <span className="h-7 w-px bg-emerald-900/15" />
@@ -52,7 +52,7 @@ export default function Admin() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-8 lg:flex-row lg:px-10">
+      <div className="mx-auto flex max-w-[1800px] flex-col gap-8 px-5 py-8 lg:flex-row lg:px-10">
         <AdminSidebar sections={SECTIONS} active={activeKey} onSelect={setActiveKey} />
         <main className="min-w-0 flex-1">
           {active.component === "dashboard" ? (
