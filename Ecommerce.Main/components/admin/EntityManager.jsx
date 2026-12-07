@@ -179,6 +179,8 @@ export default function EntityManager({ section, userRole }) {
     ? rows.filter((r) => columns.some((c) => String(r[c.key] ?? "").toLowerCase().includes(q)))
     : rows;
   const canDelete = userRole === "Admin" && !section.readOnly;
+  const actionButtonBase =
+    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 leading-none ring-1 transition";
 
   const selectCls =
     "flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring";
@@ -237,16 +239,16 @@ export default function EntityManager({ section, userRole }) {
                     {!section.readOnly && (section.allowUpdate !== false || canDelete) && <div className="flex justify-end gap-2">
                       {section.allowUpdate !== false && <button
                         onClick={() => openEdit(row)}
-                        className="min-h-10 min-w-10 rounded-full p-2 text-emerald-900/60 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
+                        className={`${actionButtonBase} text-emerald-900/60 ring-emerald-900/15 hover:bg-emerald-900/5`}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="block h-3.5 w-3.5 shrink-0" />
                       </button>}
                       {canDelete && section.allowDelete !== false && (
                         <button
                           onClick={() => remove(row)}
-                          className="min-h-10 min-w-10 rounded-full p-2 text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
+                          className={`${actionButtonBase} text-red-600 ring-red-200 hover:bg-red-50`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="block h-3.5 w-3.5 shrink-0" />
                         </button>
                       )}
                     </div>}

@@ -49,7 +49,7 @@ Page-specific layouts may use narrower widths than the shared 1440px container w
 - **Browser viewport checks:** All eight routes were rendered at 320px, 375px, 430px, 768px, 1024px, 1280px, 1440px, 1920px, and 2560px (72 route/viewport runs) using headless Edge.
 - **Route data:** Public/auth routes used the local app. Protected store, admin, and order-detail routes used temporary DevTools-intercepted API fixtures so the layouts could be exercised without changing the app or requiring a live API.
 - **Overflow:** No document-level horizontal overflow or visible element extending beyond the viewport was detected in those runs.
-- **Visual captures:** Store and admin screens were captured and reviewed at 320px. The remaining viewport runs were checked for rendered route content and overflow metrics rather than individually screenshot-reviewed.
+- **Initial visual captures:** Store and admin screens were captured and reviewed at 320px. The follow-up below adds captures and layout measurements at all eight widths requested for the remaining UI issues.
 - **Build:** `npm run build` passed. Vite reports an existing large JavaScript chunk (920.72 kB minified; 268.57 kB gzipped), above its 500 kB advisory threshold.
 - **TypeScript:** `npm run typecheck` passed; the production build also completed `tsc -b`.
 - **Lint:** `npm run lint` passed.
@@ -61,4 +61,25 @@ Page-specific layouts may use narrower widths than the shared 1440px container w
 
 - Repeat authenticated browser checks against the live API, especially checkout, admin entity editing, and order history; the browser fixture validates layout, not backend integration.
 - Consider a separate bundle-splitting task for the existing Vite chunk-size advisory.
-- Individual screenshots were not captured at every viewport, so detailed visual review beyond the 320px store/admin captures remains advisable during normal product QA.
+
+## 7. Follow-up: banner, catalog alignment, and admin action icons
+
+### Root causes
+
+- **Large storefront banner (not the PWA install strip):** `.store-hero` used a 20rem minimum height and its artwork also had a 20rem minimum. Below 900px the grid changed to one column, so the text panel and artwork minimums accumulated vertically. A viewport-width change therefore did not constrain the hero to a proportional height.
+- **Category/search alignment:** The category button had a 56px minimum height while the search field and filter buttons were 44px. The category eyebrow also had extra top spacing, and the flex toolbar vertically centered the filter group against a two-row search label/input rather than aligning control edges.
+- **Edit/delete icons:** `EntityManager` used native inline button layout with asymmetric `p-2` padding and inline SVG icons. The button boxes had minimum dimensions rather than a shared fixed geometry, allowing baseline/line-height behavior to shift the glyphs inside their circles.
+
+### Corrections
+
+- Replaced the banner's fixed minimum heights with proportional aspect ratios: 2.8:1 at desktop, 2.5:1 from 901–1100px, 2.2:1 through 900px, 1.2:1 through 520px, and 1:1 at 360px and below. The artwork fills its grid cell, and source images use `object-fit: cover` with centered positioning. Responsive columns and copy sizing keep the heading, description, and button within the banner.
+- Kept categories and search as a two-column catalog grid on desktop/tablet, aligned category and search labels, and changed the search toolbar to a grid with bottom-aligned controls. Category, search, and filter controls now share a 44px baseline; mobile filters use two equal columns and remain single-line at 320px.
+- Gave edit and delete controls identical 40×40px `inline-flex` geometry, zero padding, centered alignment, and 14×14px block SVGs. Click handlers and table behavior are unchanged.
+
+### Follow-up validation
+
+- **Files modified:** `Ecommerce.Main/src/styles.css`, `Ecommerce.Main/components/admin/EntityManager.jsx`, and this report.
+- **Viewports:** 320px, 375px, 430px, 768px, 1024px, 1280px, 1440px, and 1920px. Store and admin product-management screens were rendered and captured at each width using temporary API fixtures; the generated screenshots were visually reviewed at representative mobile, tablet, laptop, and desktop sizes.
+- **Measurements:** No document horizontal overflow; banner copy/art remained inside the hero; category/search controls aligned at widths with the side-by-side layout; all controls were 44px high; edit/delete buttons were 40×40px with measured SVG center offsets of 0px horizontally and vertically.
+- **Build and checks:** `npm run build`, `npm run typecheck`, `npm run lint`, and `npm test` passed (6 tests). The existing Vite large-chunk advisory remains.
+- **Scope:** API calls and business logic were not changed. Protected pages used browser-intercepted fixture responses rather than a live backend.
