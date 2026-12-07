@@ -4,7 +4,7 @@ export default function BrandLogo({ size = 'md', className = '' }) {
     <img
       src="/images/vaec-logo.png"
       alt="VAEC"
-      className={`block h-auto object-contain ${size === 'sm' ? 'w-24' : 'w-32 sm:w-36'} ${className}`}
+      className={`block h-auto object-contain ${size === 'sm' ? 'w-20 sm:w-24' : 'w-28 sm:w-32'} ${className}`}
     />
   )
 }

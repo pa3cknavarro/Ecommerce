@@ -10,7 +10,7 @@ export default function PageNotFound({}) {
     
     return (
         <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-            <div className="max-w-md w-full">
+            <div className="w-full max-w-md">
                 <div className="text-center space-y-6">
                     {/* 404 Error Code */}
                     <div className="space-y-2">
@@ -24,7 +24,7 @@ export default function PageNotFound({}) {
                             Page Not Found
                         </h2>
                         <p className="text-slate-600 leading-relaxed">
-                            The page <span className="font-medium text-slate-700">"{pageName}"</span> could not be found in this application.
+                            The page <span className="break-words font-medium text-slate-700 [overflow-wrap:anywhere]">"{pageName}"</span> could not be found in this application.
                         </p>
                     </div>
                     

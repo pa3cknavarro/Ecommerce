@@ -63,13 +63,13 @@ export default function Dashboard() {
           );
         })}
       </div>
-      <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-emerald-900/10">
+      <div className="mt-6 min-w-0 rounded-2xl bg-white p-4 ring-1 ring-emerald-900/10 sm:p-5">
         <p className="mb-4 text-sm font-medium text-emerald-950">Products by Category</p>
-        <div className="h-64">
+        <div className="h-56 min-w-0 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byCategory}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#0f3d32" }} interval={0} angle={-15} textAnchor="end" height={50} />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#0f3d32" }} interval="preserveStartEnd" minTickGap={12} angle={-25} textAnchor="end" height={64} />
               <YAxis tick={{ fontSize: 11, fill: "#0f3d32" }} allowDecimals={false} />
               <Tooltip cursor={{ fill: "#0f3d3210" }} />
               <Bar dataKey="count" fill="#0f3d32" radius={[6, 6, 0, 0]} />

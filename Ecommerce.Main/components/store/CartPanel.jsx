@@ -68,7 +68,7 @@ export default function CartPanel({
                         type="button"
                         aria-label={`Decrease ${product.productName} quantity`}
                         onClick={() => onQty(item, -1)}
-                        className="rounded-full p-1 ring-1 ring-emerald-900/15 hover:bg-emerald-900/5"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 ring-1 ring-emerald-900/15 hover:bg-emerald-900/5"
                       >
                         <Minus aria-hidden="true" className="h-3 w-3" />
                       </button>
@@ -77,7 +77,7 @@ export default function CartPanel({
                         type="button"
                         aria-label={`Increase ${product.productName} quantity`}
                         onClick={() => onQty(item, 1)}
-                        className="rounded-full p-1 ring-1 ring-emerald-900/15 hover:bg-emerald-900/5"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 ring-1 ring-emerald-900/15 hover:bg-emerald-900/5"
                       >
                         <Plus aria-hidden="true" className="h-3 w-3" />
                       </button>
@@ -85,7 +85,7 @@ export default function CartPanel({
                         type="button"
                         aria-label={`Remove ${product.productName} from cart`}
                         onClick={() => onRemove(item)}
-                        className="ml-auto text-emerald-900/40 hover:text-red-600"
+                        className="ml-auto flex min-h-11 min-w-11 items-center justify-center text-emerald-900/50 hover:text-red-600"
                       >
                         <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </button>

@@ -1,20 +1,19 @@
 .storefront {
   min-height: 100vh;
   padding-bottom: 2rem;
-  overflow-x: clip;
   background: hsl(var(--background));
 }
 
 .storefront .topbar {
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--content-max-width);
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin: 0 auto;
-  padding: 0.75rem clamp(1rem, 3vw, 2rem);
+  padding: var(--space-md) var(--content-gutter);
   border-bottom: 1px solid hsl(var(--border));
   color: hsl(var(--foreground));
   background: hsl(var(--background));
@@ -118,12 +117,12 @@
 
 .store-hero {
   display: grid;
-  width: min(1360px, calc(100% - clamp(2rem, 8vw, 8rem)));
+  width: min(85rem, calc(100% - 2 * var(--content-gutter)));
   min-height: clamp(20rem, 32vw, 27rem);
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   overflow: hidden;
-  border-radius: 1.25rem;
-  margin: clamp(1.25rem, 3vw, 2.5rem) auto 2.5rem;
+  border-radius: var(--radius-card);
+  margin: clamp(var(--space-lg), 3vw, var(--space-2xl)) auto var(--space-2xl);
   background: #651811;
 }
 
@@ -211,10 +210,10 @@
 
 .store-section {
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--content-max-width);
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 3vw, 2rem);
+  padding: 0 var(--content-gutter);
   scroll-margin-top: 2rem;
 }
 
@@ -283,14 +282,14 @@
   margin: 0;
   color: hsl(var(--foreground));
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: var(--text-title);
 }
 
 .toolbar {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-lg);
 }
 
 .search-field {
@@ -306,6 +305,7 @@
 .search-field input {
   width: 100%;
   min-width: 0;
+  min-height: var(--control-height);
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
   padding: 0.7rem 1rem;
@@ -323,7 +323,7 @@
 
 .product-filters button {
   display: inline-flex;
-  min-height: 2.65rem;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
@@ -366,8 +366,8 @@
 
 .storefront .alert,
 .storefront .success {
-  max-width: 1760px;
-  margin: 1rem auto 0;
+  width: min(calc(100% - 2 * var(--content-gutter)), var(--content-max-width));
+  margin: var(--space-base) auto 0;
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
 }
@@ -398,27 +398,8 @@
     padding: 0.5rem;
   }
 
-  .store-hero {
-    width: calc(100% - 2rem);
-    min-height: 0;
-    grid-template-columns: 1fr;
-    margin: 1rem auto 1.75rem;
-  }
-
   .store-hero-copy {
     padding: 1.75rem;
-  }
-
-  .store-hero-copy h2 {
-    font-size: clamp(2rem, 9vw, 3rem);
-  }
-
-  .store-hero-art {
-    min-height: 14rem;
-  }
-
-  .hero-art-placeholder {
-    min-height: 14rem;
   }
 
   .catalog-layout {
@@ -456,6 +437,27 @@
 
 }
 
+@media (max-width: 900px) {
+  .store-hero {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    margin-block: var(--space-lg) var(--space-xl);
+  }
+
+  .store-hero-copy {
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+  }
+
+  .store-hero-copy h2 {
+    font-size: clamp(2rem, 6vw, 3rem);
+  }
+
+  .store-hero-art,
+  .hero-art-placeholder {
+    min-height: clamp(12rem, 36vw, 18rem);
+  }
+}
+
 @media (max-width: 520px) {
   .storefront .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -472,6 +474,34 @@
 }
 
 @media (max-width: 360px) {
+  .storefront .topbar {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .brand-lockup {
+    gap: 0.4rem;
+  }
+
+  .brand-lockup img {
+    width: 4.5rem;
+  }
+
+  .storefront .topbar nav {
+    gap: 0;
+  }
+
+  .storefront .topbar nav .admin-pill {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .storefront .topbar nav button.cart-button,
+  .storefront .topbar nav button.logout-button {
+    width: 2.5rem;
+    min-width: 2.5rem;
+  }
+
   .storefront .grid {
     grid-template-columns: 1fr;
   }
