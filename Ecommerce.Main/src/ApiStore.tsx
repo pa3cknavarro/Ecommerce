@@ -136,6 +136,8 @@ export default function App() {
   }, [cart, cartUserId, user?.id])
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+  // Keeps the displayed shipping cost aligned with the current checkout freight.
+  const shippingCost = 0
   const catalogQuery = productFilter === 'best-sellers'
     ? bestSellersQuery
     : productFilter === 'recently-bought'
@@ -198,8 +200,8 @@ export default function App() {
         // Supplies the seeded demo customer.
         customerId: user.customerId,
         shippingProvinceId: provinceId || undefined,
-        // Starts freight at zero because no backend shipping calculation is integrated.
-        orderFreight: 0,
+        // Uses the same shipping amount shown in the cart.
+        orderFreight: shippingCost,
         // Starts the order discount at zero.
         discountAmount: 0,
         // Records the checkout source in the order comment.
@@ -363,6 +365,7 @@ export default function App() {
         onQty={(item, change) => updateQuantity(item.product.productId, item.quantity + change)}
         onRemove={item => updateQuantity(item.product.productId, 0)}
         onCheckout={checkout}
+        shippingCost={shippingCost}
         isCheckingOut={orderMutation.isPending}
         error={error}
       />

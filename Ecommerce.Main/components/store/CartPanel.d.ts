@@ -12,6 +12,7 @@ interface CartPanelProps {
   onQty: (item: CartPanelItem, change: number) => void
   onRemove: (item: CartPanelItem) => void
   onCheckout: () => void | Promise<void>
+  shippingCost?: number
   isCheckingOut?: boolean
   error?: string
 }

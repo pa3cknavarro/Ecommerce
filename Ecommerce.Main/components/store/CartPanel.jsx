@@ -10,6 +10,7 @@ export default function CartPanel({
   onQty,
   onRemove,
   onCheckout,
+  shippingCost = 0,
   isCheckingOut = false,
   error,
 }) {
@@ -17,6 +18,7 @@ export default function CartPanel({
     (sum, item) => sum + (item.product.defaultPrice?.price ?? 0) * item.quantity,
     0,
   );
+  const grandTotal = subtotal + shippingCost;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -99,9 +101,23 @@ export default function CartPanel({
 
         <div className="space-y-3 border-t border-emerald-900/10 pt-4">
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-emerald-900/60">Subtotal</span>
-            <span className="font-display text-xl text-emerald-950">₱{subtotal.toLocaleString()}</span>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-emerald-900/60">Subtotal</span>
+              <span className="font-display text-xl text-emerald-950">₱{subtotal.toLocaleString()}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-emerald-900/60">Shipping Cost</span>
+              <span className="text-sm text-emerald-950">₱{shippingCost.toLocaleString()}</span>
+            </div>
+          </div>
+          <div className="border-t border-emerald-900/10 pt-4">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-emerald-950">Grand Total</span>
+              <span className="font-display text-xl font-semibold text-emerald-950">
+                ₱{grandTotal.toLocaleString()}
+              </span>
+            </div>
           </div>
           <button
             type="button"

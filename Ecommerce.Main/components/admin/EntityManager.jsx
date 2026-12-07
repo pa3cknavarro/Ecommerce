@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 
-export default function EntityManager({ section, userRole }) {
+export default function EntityManager({ section, userRole, username }) {
   const { entity, title, columns, fields } = section;
   const [rows, setRows] = useState(/** @type {Record<string, unknown>[]} */ ([]));
   const [search, setSearch] = useState("");
@@ -255,6 +255,7 @@ export default function EntityManager({ section, userRole }) {
       if (f.type === "checkbox") payload[f.key] = !!form[f.key];
       else if (form[f.key] !== "" && form[f.key] !== null && form[f.key] !== undefined) payload[f.key] = form[f.key];
     });
+    if (username) payload[editing ? "modifiedBy" : "createdBy"] = username;
     nestedCollections.forEach((collection) => {
       payload[collection.key] = (collections[collection.key] || []).map(({ _key, ...item }) => item);
     });
