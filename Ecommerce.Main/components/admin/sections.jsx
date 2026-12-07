@@ -12,7 +12,7 @@ export const SECTIONS = [
       {
         key: "customers", label: "Customers", entity: "Customer", title: "Customers",
         columns: [
-          { key: "companyName", label: "Company Name" },
+          { key: "companyName", label: "Name" },
           { key: "customerClassId", label: "Class ID" },
           { key: "contactPerson", label: "Contact" },
           { key: "emailAddress", label: "Email" },
@@ -133,7 +133,7 @@ export const SECTIONS = [
         key: "cities", label: "Cities", entity: "City", title: "Cities",
         columns: [
           { key: "cityName", label: "Name" },
-          { key: "provinceId", label: "Province ID" },
+          { key: "provinceName", label: "Province Name" },
           { key: "zipCode", label: "Postal Code" },
         ],
         fields: [
@@ -146,8 +146,8 @@ export const SECTIONS = [
         key: "barangays", label: "Barangays", entity: "Barangay", title: "Barangays",
         columns: [
           { key: "barangayName", label: "Barangay" },
-          { key: "cityId", label: "City ID" },
-          { key: "provinceId", label: "Province ID" },
+          { key: "provinceName", label: "Province Name" },
+          { key: "cityName", label: "City Name" },
         ],
         fields: [
           { key: "provinceId", label: "Province", type: "select", optionsEntity: { entity: "Province", labelKey: "provinceName", valueKey: "provinceId" }, required: true },

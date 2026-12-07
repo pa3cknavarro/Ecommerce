@@ -8,6 +8,8 @@ public class BarangayResponse
     public Guid CityId { get; set; }
     public Guid BarangayId { get; set; }
     public string BarangayName { get; set; } = string.Empty;
+    public string ProvinceName { get; set; } = string.Empty;
+    public string CityName { get; set; } = string.Empty;
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime CreatedOn { get; set; }
     public List<HateoasLink> Links { get; set; } = new();

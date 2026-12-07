@@ -7,6 +7,7 @@ public class CityResponse
     public Guid ProvinceId { get; set; }
     public Guid CityId { get; set; }
     public string CityName { get; set; } = string.Empty;
+    public string ProvinceName { get; set; } = string.Empty;
     public string ZipCode { get; set; } = string.Empty;
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime CreatedOn { get; set; }

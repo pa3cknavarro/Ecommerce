@@ -43,7 +43,10 @@ public class BarangayEndpoints : ICarterModule
             .Select(b => new BarangayResponse
             {
                 ProvinceId = b.ProvinceId, CityId = b.CityId, BarangayId = b.BarangayId,
-                BarangayName = b.BarangayName, CreatedBy = b.CreatedBy, CreatedOn = b.CreatedOn
+                BarangayName = b.BarangayName,
+                ProvinceName = b.City.Province.ProvinceName,
+                CityName = b.City.CityName,
+                CreatedBy = b.CreatedBy, CreatedOn = b.CreatedOn
             }).ToListAsync();
         return Results.Ok(new PaginatedResponse<BarangayResponse>
         {
@@ -54,19 +57,24 @@ public class BarangayEndpoints : ICarterModule
     private static async Task<IResult> GetByIdAsync(
         Guid provinceId, Guid cityId, Guid barangayId, AppDbContext db, HttpContext http)
     {
-        var b = await db.Barangays.AsNoTracking().FirstOrDefaultAsync(x =>
-            x.ProvinceId == provinceId && x.CityId == cityId && x.BarangayId == barangayId);
-        if (b is null)
+        var barangay = await db.Barangays.AsNoTracking()
+            .Where(item => item.ProvinceId == provinceId && item.CityId == cityId && item.BarangayId == barangayId)
+            .Select(item => new BarangayResponse
+            {
+                ProvinceId = item.ProvinceId, CityId = item.CityId, BarangayId = item.BarangayId,
+                BarangayName = item.BarangayName,
+                ProvinceName = item.City.Province.ProvinceName,
+                CityName = item.City.CityName,
+                CreatedBy = item.CreatedBy, CreatedOn = item.CreatedOn
+            })
+            .FirstOrDefaultAsync();
+        if (barangay is null)
             return Results.NotFound(new ErrorEnvelope
             {
                 TraceId = http.TraceIdentifier, Status = 404, Title = "Not Found",
                 Detail = "Barangay not found."
             });
-        return Results.Ok(new BarangayResponse
-        {
-            ProvinceId = b.ProvinceId, CityId = b.CityId, BarangayId = b.BarangayId,
-            BarangayName = b.BarangayName, CreatedBy = b.CreatedBy, CreatedOn = b.CreatedOn
-        });
+        return Results.Ok(barangay);
     }
 
     private static async Task<IResult> CreateAsync(CreateBarangayRequest req, AppDbContext db, HttpContext http)
@@ -103,14 +111,21 @@ public class BarangayEndpoints : ICarterModule
             new BarangayResponse
             {
                 ProvinceId = entity.ProvinceId, CityId = entity.CityId, BarangayId = entity.BarangayId,
-                BarangayName = entity.BarangayName, CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
+                BarangayName = entity.BarangayName,
+                ProvinceName = province.ProvinceName,
+                CityName = city.CityName,
+                CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
             });
     }
 
     private static async Task<IResult> UpdateAsync(
         Guid provinceId, Guid cityId, Guid barangayId, UpdateBarangayRequest req, AppDbContext db, HttpContext http)
     {
-        var entity = await db.Barangays.FindAsync(provinceId, cityId, barangayId);
+        var entity = await db.Barangays
+            .Include(barangay => barangay.City)
+            .ThenInclude(city => city.Province)
+            .FirstOrDefaultAsync(barangay =>
+                barangay.ProvinceId == provinceId && barangay.CityId == cityId && barangay.BarangayId == barangayId);
         if (entity is null)
             return Results.NotFound(new ErrorEnvelope
             {
@@ -122,7 +137,10 @@ public class BarangayEndpoints : ICarterModule
         return Results.Ok(new BarangayResponse
         {
             ProvinceId = entity.ProvinceId, CityId = entity.CityId, BarangayId = entity.BarangayId,
-            BarangayName = entity.BarangayName, CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
+            BarangayName = entity.BarangayName,
+            ProvinceName = entity.City.Province.ProvinceName,
+            CityName = entity.City.CityName,
+            CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
         });
     }
 
