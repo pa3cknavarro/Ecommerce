@@ -55,7 +55,34 @@ export const SECTIONS = [
           { key: "productDescription", label: "Description", type: "textarea" },
           { key: "categoryId", label: "Category", type: "select", optionsEntity: { entity: "Category", labelKey: "categoryName", valueKey: "categoryId" }, required: true },
           { key: "productImageUrl", label: "Image URL", type: "text" },
-          { key: "inStock", label: "In Stock", type: "checkbox" },
+          { key: "inStock", label: "In Stock", type: "checkbox", defaultValue: true },
+        ],
+        nestedCollections: [
+          {
+            key: "unitPrices",
+            label: "Unit Prices",
+            addLabel: "Add Unit Price",
+            idKey: "unitPriceId",
+            keyFields: ["unitPriceId", "uomId"],
+            uniqueBy: "uomId",
+            duplicateLabel: "Unit of Measure",
+            fields: [
+              { key: "uomId", label: "Unit of Measure", type: "select", optionsEntity: { entity: "UnitOfMeasure", labelKey: "uom", valueKey: "id" }, required: true, readOnlyOnEdit: true },
+              { key: "price", label: "Price", type: "number", min: 0, step: 0.01, required: true },
+            ],
+          },
+          {
+            key: "areasAvailable",
+            label: "Area Availability",
+            addLabel: "Add Area",
+            idKey: "areaAvailableId",
+            uniqueBy: "provinceId",
+            duplicateLabel: "area",
+            fields: [
+              { key: "provinceId", label: "Area", type: "select", optionsEntity: { entity: "Province", labelKey: "provinceName", valueKey: "provinceId" }, required: true, readOnlyOnEdit: true },
+              { key: "isAvailable", label: "Available", type: "checkbox", defaultValue: true },
+            ],
+          },
         ],
       },
       {
@@ -72,32 +99,6 @@ export const SECTIONS = [
         fields: [
           { key: "uom", label: "Unit", type: "text", required: true },
           { key: "description", label: "Description", type: "text", required: true },
-        ],
-      },
-      {
-        key: "unitPrices", label: "Unit Prices", entity: "UnitPrice", title: "Unit Prices",
-        columns: [
-          { key: "productName", label: "Product" },
-          { key: "unit", label: "Unit" },
-          { key: "price", label: "Price", render: (value) => `₱${Number(value).toFixed(2)}` },
-        ],
-        fields: [
-          { key: "productId", label: "Product", type: "select", optionsEntity: { entity: "Product", labelKey: "productName", valueKey: "productId" }, required: true, readOnlyOnEdit: true },
-          { key: "uomId", label: "Unit of Measure", type: "select", optionsEntity: { entity: "UnitOfMeasure", labelKey: "uom", valueKey: "id" }, required: true, readOnlyOnEdit: true },
-          { key: "price", label: "Price", type: "number", required: true },
-        ],
-      },
-      {
-        key: "availability", label: "Area Availability", entity: "AreaAvailable", title: "Area Availability",
-        columns: [
-          { key: "productName", label: "Product" },
-          { key: "provinceName", label: "Province" },
-          { key: "isAvailable", label: "Available", render: (value) => (value ? "Yes" : "No") },
-        ],
-        fields: [
-          { key: "productId", label: "Product", type: "select", optionsEntity: { entity: "Product", labelKey: "productName", valueKey: "productId" }, required: true, readOnlyOnEdit: true },
-          { key: "provinceId", label: "Province", type: "select", optionsEntity: { entity: "Province", labelKey: "provinceName", valueKey: "provinceId" }, required: true, readOnlyOnEdit: true },
-          { key: "isAvailable", label: "Available", type: "checkbox" },
         ],
       },
     ],

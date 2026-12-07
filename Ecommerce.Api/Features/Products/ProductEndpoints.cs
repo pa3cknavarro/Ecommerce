@@ -156,40 +156,41 @@ public class ProductEndpoints : ICarterModule
             });
         });
 
-        group.MapPost("/", async (CreateProductRequest req, AppDbContext db, HttpContext http) =>
+        group.MapPost("/", CreateProductAsync);
+
+        group.MapGet("/{productId:guid}/manage", async (Guid productId, AppDbContext db, HttpContext http) =>
         {
-            if (string.IsNullOrWhiteSpace(req.ProductName))
-                return Results.BadRequest(new ErrorEnvelope
+            var product = await db.Products.AsNoTracking()
+                .Include(item => item.UnitPrices)
+                .Include(item => item.AreasAvailable)
+                .FirstOrDefaultAsync(item => item.ProductId == productId);
+            if (product is null)
+                return Results.NotFound(new ErrorEnvelope
                 {
-                    TraceId = http.TraceIdentifier, Status = 400, Title = "Validation Error",
-                    Detail = "ProductName is required."
+                    TraceId = http.TraceIdentifier, Status = 404, Title = "Not Found",
+                    Detail = "Product not found."
                 });
-            var category = await db.Categories.FindAsync(req.CategoryId);
-            if (category is null)
-                return Results.BadRequest(new ErrorEnvelope
+
+            return Results.Ok(new ProductManagementResponse
+            {
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                ProductDescription = product.ProductDescription,
+                CategoryId = product.CategoryId,
+                ProductImageUrl = product.ProductImageUrl,
+                InStock = product.InStock,
+                UnitPrices = product.UnitPrices.Select(price => new ProductUnitPriceRequest
                 {
-                    TraceId = http.TraceIdentifier, Status = 400, Title = "Validation Error",
-                    Detail = "Category does not exist."
-                });
-            var e = new Product
-            {
-                ProductId = Guid.NewGuid(),
-                ProductName = req.ProductName.Trim(),
-                ProductDescription = req.ProductDescription ?? string.Empty,
-                CategoryId = req.CategoryId,
-                ProductImageUrl = req.ProductImageUrl ?? string.Empty,
-                InStock = req.InStock,
-                Category = category,
-                CreatedBy = req.CreatedBy ?? "system",
-                CreatedOn = DateTime.UtcNow
-            };
-            db.Products.Add(e);
-            await db.SaveChangesAsync();
-            return Results.Created($"/api/v1/products/{e.ProductId}", new ProductResponse
-            {
-                ProductId = e.ProductId, ProductName = e.ProductName,
-                ProductDescription = e.ProductDescription, CategoryId = e.CategoryId,
-                ProductImageUrl = e.ProductImageUrl, InStock = e.InStock
+                    UnitPriceId = price.UnitPriceId,
+                    UomId = price.UomId,
+                    Price = price.Price
+                }).ToList(),
+                AreasAvailable = product.AreasAvailable.Select(area => new ProductAreaAvailabilityRequest
+                {
+                    AreaAvailableId = area.AreaAvailableId,
+                    ProvinceId = area.ProvinceId,
+                    IsAvailable = area.IsAvailable
+                }).ToList()
             });
         });
 
@@ -240,37 +241,237 @@ public class ProductEndpoints : ICarterModule
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
-        group.MapPut("/{productId:guid}", async (Guid productId, CreateProductRequest req, AppDbContext db, HttpContext http) =>
-        {
-            if (string.IsNullOrWhiteSpace(req.ProductName))
-                return Results.BadRequest(new ErrorEnvelope
-                {
-                    TraceId = http.TraceIdentifier, Status = 400, Title = "Validation Error",
-                    Detail = "ProductName is required."
-                });
-            if (!await db.Categories.AnyAsync(category => category.CategoryId == req.CategoryId))
-                return Results.BadRequest(new ErrorEnvelope
-                {
-                    TraceId = http.TraceIdentifier, Status = 400, Title = "Validation Error",
-                    Detail = "Category does not exist."
-                });
-            var product = await db.Products.FirstOrDefaultAsync(item => item.ProductId == productId);
-            if (product is null) return Results.NotFound();
-            product.ProductName = req.ProductName.Trim();
-            product.ProductDescription = req.ProductDescription ?? string.Empty;
-            product.CategoryId = req.CategoryId;
-            product.ProductImageUrl = req.ProductImageUrl ?? string.Empty;
-            product.InStock = req.InStock;
-            await db.SaveChangesAsync();
-            return Results.Ok(new ProductResponse
-            {
-                ProductId = product.ProductId,
-                ProductName = product.ProductName,
-                ProductDescription = product.ProductDescription,
-                CategoryId = product.CategoryId,
-                ProductImageUrl = product.ProductImageUrl,
-                InStock = product.InStock
-            });
-        });
+        group.MapPut("/{productId:guid}", UpdateProductAsync);
     }
+
+    private static async Task<IResult> CreateProductAsync(
+        CreateProductRequest request, AppDbContext db, HttpContext http)
+    {
+        var validationError = await ValidateRequestAsync(request, db);
+        if (validationError is not null) return ValidationError(http, validationError);
+        if (request.UnitPrices?.Any(price => price.UnitPriceId.HasValue) == true ||
+            request.AreasAvailable?.Any(area => area.AreaAvailableId.HasValue) == true)
+            return ValidationError(http, "Child record identifiers cannot be supplied when creating a product.");
+
+        var product = new Product
+        {
+            ProductId = Guid.NewGuid(),
+            ProductName = request.ProductName.Trim(),
+            ProductDescription = request.ProductDescription ?? string.Empty,
+            CategoryId = request.CategoryId,
+            ProductImageUrl = request.ProductImageUrl ?? string.Empty,
+            InStock = request.InStock,
+            CreatedBy = request.CreatedBy ?? "system",
+            CreatedOn = DateTime.UtcNow
+        };
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        db.Products.Add(product);
+        await db.SaveChangesAsync();
+
+        db.UnitPrices.AddRange((request.UnitPrices ?? []).Select(price => new UnitPrice
+        {
+            UnitPriceId = Guid.NewGuid(),
+            ProductId = product.ProductId,
+            UomId = price.UomId,
+            Price = price.Price!.Value
+        }));
+        db.AreasAvailable.AddRange((request.AreasAvailable ?? []).Select(area => new AreaAvailable
+        {
+            AreaAvailableId = Guid.NewGuid(),
+            ProductId = product.ProductId,
+            ProvinceId = area.ProvinceId,
+            IsAvailable = area.IsAvailable
+        }));
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Created($"/api/v1/products/{product.ProductId}", ProductResponseFor(product));
+    }
+
+    private static async Task<IResult> UpdateProductAsync(
+        Guid productId, CreateProductRequest request, AppDbContext db, HttpContext http)
+    {
+        var validationError = await ValidateRequestAsync(request, db);
+        if (validationError is not null) return ValidationError(http, validationError);
+
+        var product = await db.Products
+            .Include(item => item.UnitPrices)
+            .Include(item => item.AreasAvailable)
+            .FirstOrDefaultAsync(item => item.ProductId == productId);
+        if (product is null)
+            return Results.NotFound(new ErrorEnvelope
+            {
+                TraceId = http.TraceIdentifier, Status = 404, Title = "Not Found",
+                Detail = "Product not found."
+            });
+
+        var ownershipError = ValidateChildOwnership(product, request);
+        if (ownershipError is not null) return ValidationError(http, ownershipError);
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        product.ProductName = request.ProductName.Trim();
+        product.ProductDescription = request.ProductDescription ?? string.Empty;
+        product.CategoryId = request.CategoryId;
+        product.ProductImageUrl = request.ProductImageUrl ?? string.Empty;
+        product.InStock = request.InStock;
+
+        var removedUnitPrices = new List<UnitPrice>();
+        if (request.UnitPrices is not null)
+        {
+            var requestedPrices = request.UnitPrices
+                .Where(item => item.UnitPriceId.HasValue)
+                .ToDictionary(item => (item.UnitPriceId!.Value, item.UomId));
+            foreach (var existing in product.UnitPrices)
+            {
+                if (!requestedPrices.TryGetValue((existing.UnitPriceId, existing.UomId), out var requested))
+                    removedUnitPrices.Add(existing);
+                else
+                    existing.Price = requested.Price!.Value;
+            }
+        }
+
+        var removedAreas = new List<AreaAvailable>();
+        if (request.AreasAvailable is not null)
+        {
+            var requestedAreas = request.AreasAvailable
+                .Where(item => item.AreaAvailableId.HasValue)
+                .ToDictionary(item => item.AreaAvailableId!.Value);
+            foreach (var existing in product.AreasAvailable)
+            {
+                if (!requestedAreas.TryGetValue(existing.AreaAvailableId, out var requested))
+                    removedAreas.Add(existing);
+                else
+                    existing.IsAvailable = requested.IsAvailable;
+            }
+        }
+
+        db.UnitPrices.RemoveRange(removedUnitPrices);
+        db.AreasAvailable.RemoveRange(removedAreas);
+        await db.SaveChangesAsync();
+
+        if (request.UnitPrices is not null)
+        {
+            var existingIds = product.UnitPrices
+                .Where(price => !removedUnitPrices.Contains(price))
+                .Select(price => (price.UnitPriceId, price.UomId))
+                .ToHashSet();
+            db.UnitPrices.AddRange(request.UnitPrices
+                .Where(price => !price.UnitPriceId.HasValue || !existingIds.Contains((price.UnitPriceId.Value, price.UomId)))
+                .Select(price => new UnitPrice
+                {
+                    UnitPriceId = price.UnitPriceId ?? Guid.NewGuid(),
+                    ProductId = product.ProductId,
+                    UomId = price.UomId,
+                    Price = price.Price!.Value
+                }));
+        }
+
+        if (request.AreasAvailable is not null)
+        {
+            var existingIds = product.AreasAvailable
+                .Where(area => !removedAreas.Contains(area))
+                .Select(area => area.AreaAvailableId)
+                .ToHashSet();
+            db.AreasAvailable.AddRange(request.AreasAvailable
+                .Where(area => !area.AreaAvailableId.HasValue || !existingIds.Contains(area.AreaAvailableId.Value))
+                .Select(area => new AreaAvailable
+                {
+                    AreaAvailableId = area.AreaAvailableId ?? Guid.NewGuid(),
+                    ProductId = product.ProductId,
+                    ProvinceId = area.ProvinceId,
+                    IsAvailable = area.IsAvailable
+                }));
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Results.Ok(ProductResponseFor(product));
+    }
+
+    private static async Task<string?> ValidateRequestAsync(CreateProductRequest request, AppDbContext db)
+    {
+        if (string.IsNullOrWhiteSpace(request.ProductName)) return "ProductName is required.";
+        if (request.CategoryId == Guid.Empty ||
+            !await db.Categories.AnyAsync(category => category.CategoryId == request.CategoryId))
+            return "Category does not exist.";
+        if (request.UnitPrices?.Any(price => price is null) == true)
+            return "Unit price entries cannot be null.";
+        if (request.AreasAvailable?.Any(area => area is null) == true)
+            return "Area availability entries cannot be null.";
+
+        var unitPrices = request.UnitPrices ?? [];
+        if (unitPrices.Any(price => price.UomId == Guid.Empty || price.Price is null || price.Price < 0))
+            return "Each unit price requires a unit of measure and a non-negative price.";
+        if (unitPrices.GroupBy(price => price.UomId).Any(grouping => grouping.Count() > 1))
+            return "A unit of measure can only have one price per product.";
+        if (unitPrices.Any(price => price.UnitPriceId == Guid.Empty) ||
+            unitPrices.Where(price => price.UnitPriceId.HasValue)
+                .GroupBy(price => (price.UnitPriceId, price.UomId)).Any(grouping => grouping.Count() > 1))
+            return "Unit price record identifiers must be unique and non-empty.";
+
+        var areas = request.AreasAvailable ?? [];
+        if (areas.Any(area => area.ProvinceId == Guid.Empty))
+            return "Each availability entry requires a province.";
+        if (areas.GroupBy(area => area.ProvinceId).Any(grouping => grouping.Count() > 1))
+            return "A province can only be assigned once per product.";
+        if (areas.Any(area => area.AreaAvailableId == Guid.Empty) ||
+            areas.Where(area => area.AreaAvailableId.HasValue).GroupBy(area => area.AreaAvailableId).Any(grouping => grouping.Count() > 1))
+            return "Area availability record identifiers must be unique and non-empty.";
+
+        var unitIds = unitPrices.Select(price => price.UomId).Distinct().ToList();
+        if (unitIds.Count > 0 && await db.UnitOfMeasures.CountAsync(unit => unitIds.Contains(unit.Id)) != unitIds.Count)
+            return "One or more units of measure do not exist.";
+
+        var provinceIds = areas.Select(area => area.ProvinceId).Distinct().ToList();
+        if (provinceIds.Count > 0 && await db.Provinces.CountAsync(province => provinceIds.Contains(province.ProvinceId)) != provinceIds.Count)
+            return "One or more provinces do not exist.";
+
+        return null;
+    }
+
+    private static string? ValidateChildOwnership(Product product, CreateProductRequest request)
+    {
+        if (request.UnitPrices is not null)
+        {
+            var existingIds = product.UnitPrices.Select(price => price.UnitPriceId).ToHashSet();
+            foreach (var price in request.UnitPrices.Where(price => price.UnitPriceId.HasValue))
+            {
+                if (!existingIds.Contains(price.UnitPriceId!.Value))
+                    return "A unit price does not belong to this product.";
+                if (!product.UnitPrices.Any(existing =>
+                    existing.UnitPriceId == price.UnitPriceId.Value && existing.UomId == price.UomId))
+                    return "The unit on an existing price cannot be changed; remove and add the price instead.";
+            }
+        }
+        if (request.AreasAvailable is not null)
+        {
+            var existingIds = product.AreasAvailable.Select(area => area.AreaAvailableId).ToHashSet();
+            foreach (var area in request.AreasAvailable.Where(area => area.AreaAvailableId.HasValue))
+            {
+                if (!existingIds.Contains(area.AreaAvailableId!.Value))
+                    return "An area availability record does not belong to this product.";
+                if (!product.AreasAvailable.Any(existing =>
+                    existing.AreaAvailableId == area.AreaAvailableId.Value && existing.ProvinceId == area.ProvinceId))
+                    return "The province on an existing area cannot be changed; remove and add the area instead.";
+            }
+        }
+        return null;
+    }
+
+    private static IResult ValidationError(HttpContext http, string detail) =>
+        Results.BadRequest(new ErrorEnvelope
+        {
+            TraceId = http.TraceIdentifier, Status = 400, Title = "Validation Error", Detail = detail
+        });
+
+    private static ProductResponse ProductResponseFor(Product product) => new()
+    {
+        ProductId = product.ProductId,
+        ProductName = product.ProductName,
+        ProductDescription = product.ProductDescription,
+        CategoryId = product.CategoryId,
+        ProductImageUrl = product.ProductImageUrl,
+        InStock = product.InStock
+    };
 }
