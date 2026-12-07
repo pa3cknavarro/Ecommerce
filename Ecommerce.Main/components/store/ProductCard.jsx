@@ -4,6 +4,7 @@ import { Image } from "@/components/ui/image";
 
 export default function ProductCard({ product, onAdd, added }) {
   const price = product.defaultPrice?.price;
+  const categoryName = product.categoryName?.trim() || product.category?.categoryName?.trim() || "Uncategorized";
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-emerald-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:ring-emerald-900/25 hover:shadow-lg">
@@ -16,7 +17,7 @@ export default function ProductCard({ product, onAdd, added }) {
           </div>
         )}
         <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-emerald-900 sm:left-2 sm:top-2 sm:px-2 sm:text-[9px]">
-          {product.category?.categoryName ?? "Catalog"}
+          {categoryName}
         </span>
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
