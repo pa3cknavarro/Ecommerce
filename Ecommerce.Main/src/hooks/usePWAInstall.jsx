@@ -8,7 +8,7 @@ export function usePWAInstall() {
   useEffect(() => {
     // Detect installed state (PWA standalone mode or iOS standalone)
     const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia?.('(display-mode: standalone)').matches ||
       /** @type {Navigator & { standalone?: boolean }} */ (window.navigator).standalone === true;
     setIsInstalled(standalone);
 

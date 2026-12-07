@@ -11,12 +11,16 @@ import App from '../ApiStore'
 import * as apiModule from '../api'
 
 vi.mock('../lib/AuthContext', () => ({
-  useAuth: () => ({ user: null, logout: vi.fn() }),
+  useAuth: () => ({
+    user: { id: 'test-user', email: 'test@example.com', customerId: null, role: 'User' },
+    logout: vi.fn(),
+  }),
 }))
 
 // Clears API mocks and uses realistic in-memory data for each test.
 beforeEach(() => {
   vi.restoreAllMocks()
+  localStorage.clear()
 })
 
 // Creates a query client isolated to one test render.
@@ -71,26 +75,18 @@ describe('Ecommerce Main', () => {
       pageSize: 100,
       totalPages: 1,
     })
-    // Replaces province loading to keep this test isolated from location requests.
-    vi.spyOn(apiModule.ecommerceApi, 'getProvinces').mockResolvedValue({
-      // Provides an empty location list.
-      items: [],
-      // Reports no matching provinces.
-      totalCount: 0,
-      // Reports the first page.
-      page: 1,
-      // Reports the requested page size.
-      pageSize: 100,
-      // Reports no location pages.
-      totalPages: 0,
-    })
     // Mounts the application beneath an isolated React Query provider.
     renderApp()
     // Waits for the mocked product to reach the DOM and asserts its visibility.
     expect(await screen.findByText('Cold Brew Coffee')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'VAEC' })).toHaveAttribute('src', '/images/vaec-logo.png')
+    expect(screen.getByRole('img', { name: 'VAEC' })).toHaveAttribute('src', '/images/vaec-logo.svg')
     expect(screen.getByRole('navigation', { name: 'Product categories' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Animal Feeds' })).toBeInTheDocument()
+    expect(screen.getByText(/Get the CVAEC app/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Locations/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Shop$/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open cart, 0 items' }))
+    expect(screen.getByText('Your cart is empty')).toBeInTheDocument()
   })
 
   it('filters products by the selected API category', async () => {
@@ -111,14 +107,6 @@ describe('Ecommerce Main', () => {
       pageSize: 100,
       totalPages: 1,
     })
-    vi.spyOn(apiModule.ecommerceApi, 'getProvinces').mockResolvedValue({
-      items: [],
-      totalCount: 0,
-      page: 1,
-      pageSize: 100,
-      totalPages: 0,
-    })
-
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'Animal Feeds' }))
 
@@ -129,5 +117,40 @@ describe('Ecommerce Main', () => {
       expect.any(AbortSignal),
       undefined,
     )
+  })
+
+  it('shows saved cart contents in the cart panel', async () => {
+    localStorage.setItem('ecommerce-cart:test-user', JSON.stringify([{
+      product: {
+        productId: '10000000-0000-0000-0000-000000000001',
+        productName: 'Cold Brew Coffee',
+        productDescription: 'Smooth cold brew.',
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        inStock: true,
+        defaultPrice: { uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', unit: 'bag', price: 250 },
+      },
+      quantity: 2,
+    }]))
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 2 items' }))
+
+    expect(screen.getAllByText('Cold Brew Coffee')).toHaveLength(2)
+    expect(screen.getByText('₱500')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Increase Cold Brew Coffee quantity' })).toBeInTheDocument()
   })
 })

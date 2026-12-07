@@ -1,16 +1,20 @@
 .storefront {
   min-height: 100vh;
-  padding-bottom: 4rem;
-  overflow: hidden;
+  padding-bottom: 2rem;
+  overflow-x: clip;
   background: hsl(var(--background));
 }
 
 .storefront .topbar {
+  width: 100%;
+  max-width: 1440px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  padding: 0.75rem max(1.25rem, calc((100vw - 1800px) / 2));
+  gap: 1rem;
+  margin: 0 auto;
+  padding: 0.75rem clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid hsl(var(--border));
   color: hsl(var(--foreground));
   background: hsl(var(--background));
@@ -63,15 +67,48 @@
   background: hsl(var(--primary) / 8%);
 }
 
+.storefront .topbar nav button.cart-button {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  place-items: center;
+  padding: 0;
+  color: hsl(var(--foreground));
+}
+
+.cart-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cart-count {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  display: grid;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  border: 2px solid hsl(var(--background));
+  border-radius: 999px;
+  padding: 0 0.15rem;
+  color: white;
+  background: hsl(var(--primary));
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .store-hero {
   display: grid;
-  width: calc(100% - 4rem);
-  max-width: 1800px;
-  min-height: 23rem;
-  grid-template-columns: 1.15fr 0.85fr;
+  width: min(1360px, calc(100% - clamp(2rem, 8vw, 8rem)));
+  min-height: clamp(20rem, 32vw, 27rem);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   overflow: hidden;
   border-radius: 1.25rem;
-  margin: 2.5rem auto 3rem;
+  margin: clamp(1.25rem, 3vw, 2.5rem) auto 2.5rem;
   background: #651811;
 }
 
@@ -131,7 +168,7 @@
 
 .store-hero-art {
   position: relative;
-  min-height: 23rem;
+  min-height: 20rem;
   overflow: hidden;
   background: linear-gradient(135deg, #c2c77f, #657a40 54%, #33472c);
 }
@@ -148,7 +185,7 @@
   display: grid;
   width: 100%;
   height: 100%;
-  min-height: 23rem;
+  min-height: 20rem;
   place-items: center;
   color: rgb(255 250 247 / 75%);
   background:
@@ -158,16 +195,18 @@
 }
 
 .store-section {
-  max-width: 1800px;
+  width: 100%;
+  max-width: 1440px;
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 clamp(1rem, 3vw, 2rem);
   scroll-margin-top: 2rem;
 }
 
 .catalog-layout {
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 2.25rem;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 2rem);
 }
 
 .store-categories {
@@ -262,91 +301,14 @@
 
 .storefront .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
 }
 
 .catalog-notice {
   margin: 0 0 1rem;
   color: hsl(var(--destructive));
   font-size: 0.85rem;
-}
-
-.storefront .cart-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: 2rem;
-}
-
-.storefront .cart-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 1rem 0;
-}
-
-.storefront .cart-row div {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.storefront .cart-row small {
-  color: hsl(var(--muted-foreground));
-}
-
-.storefront .cart-row input {
-  width: 5rem;
-  min-width: 0;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  background: white;
-}
-
-.storefront .summary {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 1rem;
-  padding: 1.25rem;
-  background: white;
-}
-
-.storefront .summary h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-}
-
-.storefront .summary button {
-  border: 0;
-  border-radius: 999px;
-  padding: 0.75rem 1rem;
-  color: hsl(var(--primary-foreground));
-  background: hsl(var(--primary));
-  cursor: pointer;
-}
-
-.storefront .location-form {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.storefront .location-form label {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.storefront .location-form select {
-  min-width: 0;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;
-  padding: 0.7rem;
-  background: white;
 }
 
 .storefront .alert,
@@ -369,26 +331,25 @@
 
 @media (max-width: 760px) {
   .storefront .topbar {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 1rem 1.25rem;
+    align-items: center;
+    padding: 0.65rem 1rem;
   }
 
   .storefront .topbar nav {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    justify-content: flex-end;
+    gap: 0.15rem;
   }
 
   .storefront .topbar nav button {
-    padding: 0.55rem 0.6rem;
-    font-size: 0.75rem;
+    padding: 0.5rem;
   }
 
   .store-hero {
     width: calc(100% - 2rem);
     min-height: 0;
     grid-template-columns: 1fr;
-    margin: 1rem auto 2rem;
+    margin: 1rem auto 1.75rem;
   }
 
   .store-hero-copy {
@@ -400,20 +361,16 @@
   }
 
   .store-hero-art {
-    min-height: 12rem;
+    min-height: 14rem;
   }
 
   .hero-art-placeholder {
-    min-height: 12rem;
-  }
-
-  .store-section {
-    padding: 0 1.25rem;
+    min-height: 14rem;
   }
 
   .catalog-layout {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 1rem;
   }
 
   .store-categories nav {
@@ -440,18 +397,24 @@
     width: 100%;
   }
 
-  .storefront .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  .storefront .cart-layout,
-  .storefront .location-form {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 520px) {
+  .storefront .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .store-hero-copy {
+    padding: 1.4rem;
+  }
+
+  .store-hero-copy > p:not(.store-eyebrow) {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 360px) {
   .storefront .grid {
     grid-template-columns: 1fr;
   }

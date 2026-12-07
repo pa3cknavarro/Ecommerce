@@ -7,7 +7,7 @@ export default function ProductCard({ product, onAdd, added }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-emerald-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:ring-emerald-900/25 hover:shadow-lg">
-      <div className="relative h-48 overflow-hidden bg-stone-100 sm:h-52">
+      <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
         {product.productImageUrl ? (
           <Image src={product.productImageUrl} alt={product.productName} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : (

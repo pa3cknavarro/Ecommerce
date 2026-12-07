@@ -3,7 +3,7 @@ import { Leaf, Download, X } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import InstallPrompt from './InstallPrompt';
 
-const DISMISS_KEY = 'farmfur-install-dismissed';
+const DISMISS_KEY = 'cvaec-install-dismissed-v1';
 
 export default function AppBanner() {
   const { isInstalled, platform, canInstallNatively, promptInstall } = usePWAInstall();

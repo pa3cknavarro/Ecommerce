@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'farmfur-v1';
+const CACHE_VERSION = 'cvaec-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 // Install: activate immediately

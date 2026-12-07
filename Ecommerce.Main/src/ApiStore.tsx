@@ -1,9 +1,9 @@
-// Imports React primitives for form events, effects, memoized totals, and local UI state.
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+// Imports React effects and local UI state.
+import { useEffect, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { LayoutGrid, Sprout } from 'lucide-react'
+import { LayoutGrid, ShoppingCart, Sprout } from 'lucide-react'
 // Imports structured API errors and typed product models from the centralized client.
 import { Category, EcommerceApiError, Product, ecommerceApi } from './api'
 import { useAuth } from './lib/AuthContext'
@@ -11,6 +11,8 @@ import CustomerMenu from '../components/store/CustomerMenu'
 import NotificationBell from '../components/store/NotificationBell'
 import ProductCard from '../components/store/ProductCard'
 import BrandLogo from '../components/BrandLogo'
+import AppBanner from '../components/store/AppBanner'
+import CartPanel from '../components/store/CartPanel'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -59,8 +61,7 @@ const orderSchema = z.object({
 // Defines the API-backed storefront component and its feature interactions.
 export default function App() {
   const { user, logout } = useAuth()
-  // Tracks the currently selected page tab.
-  const [tab, setTab] = useState<'shop' | 'cart' | 'locations'>('shop')
+  const [cartOpen, setCartOpen] = useState(false)
   // Tracks the product search field value.
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -69,10 +70,6 @@ export default function App() {
   // Loads the cart from browser storage and tracks subsequent cart changes.
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartUserId, setCartUserId] = useState<string | null>(null)
-  // Tracks the selected province identifier.
-  const [provinceId, setProvinceId] = useState('')
-  // Tracks the selected city identifier.
-  const [cityId, setCityId] = useState('')
   // Tracks a successful checkout notification.
   const [orderMessage, setOrderMessage] = useState('')
 
@@ -81,6 +78,7 @@ export default function App() {
     queryFn: ecommerceApi.getCustomerProfile,
     enabled: Boolean(user?.customerId),
   })
+  const provinceId = profileQuery.data?.provinceId ?? ''
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
     queryFn: () => ecommerceApi.getCategories(),
@@ -96,31 +94,6 @@ export default function App() {
     queryKey: ['orders', user?.customerId],
     queryFn: () => ecommerceApi.getOrders(),
     enabled: Boolean(user?.customerId),
-  })
-  // Caches the province list shared by the location selector.
-  const provincesQuery = useQuery({
-    // Uses one stable province cache entry.
-    queryKey: ['provinces'],
-    // Fetches provinces through the centralized API client.
-    queryFn: ({ signal }) => ecommerceApi.getProvinces(signal),
-  })
-  // Caches cities only after a province is selected.
-  const citiesQuery = useQuery({
-    // Separates city results for every province.
-    queryKey: ['cities', provinceId],
-    // Fetches cities for the selected province.
-    queryFn: ({ signal }) => ecommerceApi.getCities(provinceId, signal),
-    // Prevents an empty province identifier from producing a request.
-    enabled: Boolean(provinceId),
-  })
-  // Caches barangays only after both parent identifiers are selected.
-  const barangaysQuery = useQuery({
-    // Separates barangay results for each province-city pair.
-    queryKey: ['barangays', provinceId, cityId],
-    // Fetches barangays for the selected province and city.
-    queryFn: ({ signal }) => ecommerceApi.getBarangays(provinceId, cityId, signal),
-    // Prevents requests until the required identifiers are selected.
-    enabled: Boolean(provinceId && cityId),
   })
   // Gives the order mutation access to the application cache.
   const queryClient = useQueryClient()
@@ -150,13 +123,7 @@ export default function App() {
     }
   }, [cart, cartUserId, user?.id])
 
-  // Calculates the cart total whenever cart contents change.
-  const cartTotal = useMemo(
-    // Sums each line by its API-configured price.
-    () => cart.reduce((sum, item) => sum + (item.product.defaultPrice?.price ?? 0) * item.quantity, 0),
-    // Recalculates only when the cart changes.
-    [cart],
-  )
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const featuredImage = productsQuery.data?.items.find(product => product.productImageUrl)?.productImageUrl
 
   // Adds a product to the cart or increments an existing cart line.
@@ -194,9 +161,7 @@ export default function App() {
   }
 
   // Validates and submits the browser cart as an API order.
-  async function checkout(event: FormEvent) {
-    // Prevents the form from performing a full-page reload.
-    event.preventDefault()
+  async function checkout() {
     // Prevents an empty cart from creating an invalid order.
     if (!cart.length) return
     // Clears stale error text before submission.
@@ -216,7 +181,7 @@ export default function App() {
       const order = orderSchema.parse({
         // Supplies the seeded demo customer.
         customerId: user.customerId,
-        shippingProvinceId: provinceId || profileQuery.data?.provinceId || undefined,
+        shippingProvinceId: provinceId || undefined,
         // Starts freight at zero because no backend shipping calculation is integrated.
         orderFreight: 0,
         // Starts the order discount at zero.
@@ -249,6 +214,7 @@ export default function App() {
       await orderMutation.mutateAsync(order)
       // Clears the browser cart after successful persistence.
       setCart([])
+      setCartOpen(false)
       // Announces checkout success to the user.
       setOrderMessage('Order created successfully.')
     } catch (cause) {
@@ -261,13 +227,12 @@ export default function App() {
   return (
     // Provides the top-level document container.
     <main className="storefront">
-      {/* Displays the product name and navigation tabs. */}
+      <AppBanner />
       <header className="topbar">
         <a className="brand-lockup" href="/store" aria-label="CVAEC storefront home">
           <BrandLogo size="sm" />
         </a>
-        {/* Allows switching among shop, cart, and location views. */}
-        <nav>
+        <nav aria-label="Store navigation">
           {user?.role === 'Admin' && <Link className="admin-pill" to="/admin">Admin</Link>}
           <NotificationBell />
           <CustomerMenu
@@ -277,12 +242,15 @@ export default function App() {
             onCustomerUpdate={updated => queryClient.setQueryData(['customer-profile', user?.customerId], updated)}
             onLogout={logout}
           />
-          {/* Switches to the shop view and marks it active. */}
-          <button className={tab === 'shop' ? 'active' : ''} onClick={() => setTab('shop')}>Shop</button>
-          {/* Switches to the cart view and shows its item count. */}
-          <button className={tab === 'cart' ? 'active' : ''} onClick={() => setTab('cart')}>Cart ({cart.length})</button>
-          {/* Switches to the location selector view. */}
-          <button className={tab === 'locations' ? 'active' : ''} onClick={() => setTab('locations')}>Locations</button>
+          <button
+            type="button"
+            className="cart-button"
+            aria-label={`Open cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+            onClick={() => setCartOpen(true)}
+          >
+            <ShoppingCart aria-hidden="true" />
+            {cartCount > 0 && <span className="cart-count" aria-hidden="true">{cartCount}</span>}
+          </button>
         </nav>
       </header>
 
@@ -291,28 +259,25 @@ export default function App() {
       {/* Displays successful checkout feedback as status text. */}
       {orderMessage && <p className="success" role="status">{orderMessage}</p>}
 
-      {/* Renders the shop view when shop is selected. */}
-      {tab === 'shop' && (
-        <>
-          <section className="store-hero">
-            <div className="store-hero-copy">
-              <p className="store-eyebrow">CVAEC · Farm and pet supplies</p>
-              <h2>Everything your farm and pets need.</h2>
-              <p>Quality essentials for growing, nourishing, and caring—selected for your home and business.</p>
-              <button type="button" className="hero-action" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>
-                Browse products
-              </button>
+      <section className="store-hero">
+        <div className="store-hero-copy">
+          <p className="store-eyebrow">CVAEC · Farm and pet supplies</p>
+          <h2>Everything your farm and pets need.</h2>
+          <p>Quality essentials for growing, nourishing, and caring—selected for your home and business.</p>
+          <button type="button" className="hero-action" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>
+            Browse products
+          </button>
+        </div>
+        <div className="store-hero-art">
+          {featuredImage ? (
+            <img src={featuredImage} alt="" />
+          ) : (
+            <div className="hero-art-placeholder" aria-hidden="true">
+              <Sprout className="h-28 w-28" strokeWidth={1} />
             </div>
-            <div className="store-hero-art">
-              {featuredImage ? (
-                <img src={featuredImage} alt="" />
-              ) : (
-                <div className="hero-art-placeholder" aria-hidden="true">
-                  <Sprout className="h-28 w-28" strokeWidth={1} />
-                </div>
-              )}
-            </div>
-          </section>
+          )}
+        </div>
+      </section>
 
         <section className="store-section" id="catalog">
           <div className="catalog-layout">
@@ -368,119 +333,18 @@ export default function App() {
               )}
             </div>
           </div>
-        </section>
-        </>
-      )}
+      </section>
 
-      {/* Renders the cart and checkout view when cart is selected. */}
-      {tab === 'cart' && (
-        // Groups cart state and order summary.
-        <section className="store-section">
-          {/* Names the cart page. */}
-          <h2>Cart</h2>
-          {/* Shows an empty state or a submission form. */}
-          {!cart.length ? <p>Your cart is empty.</p> : (
-            // Submits the cart through the Zod and mutation flow.
-            <form onSubmit={checkout} className="cart-layout">
-              {/* Displays editable cart rows. */}
-              <div>
-                {/* Maps browser cart rows into controls. */}
-                {cart.map(item => (
-                  // Identifies each row by product GUID.
-                  <article className="cart-row" key={item.product.productId}>
-                    {/* Shows product name and configured API unit price. */}
-                    <div>
-                      <strong>{item.product.productName}</strong>
-                      <small>₱{(item.product.defaultPrice?.price ?? 0).toFixed(2)} per {item.product.defaultPrice?.unit ?? 'unit'}</small>
-                    </div>
-                    {/* Allows quantity changes or removal at zero. */}
-                    <input
-                      aria-label={`Quantity for ${item.product.productName}`}
-                      type="number"
-                      min="0"
-                      value={item.quantity}
-                      onChange={event => updateQuantity(item.product.productId, Number(event.target.value))}
-                    />
-                  </article>
-                ))}
-              </div>
-              {/* Displays memoized checkout summary and submit state. */}
-              <aside className="summary">
-                {/* Names the order summary. */}
-                <h3>Order summary</h3>
-                {/* Displays the memoized total. */}
-                <strong>₱{cartTotal.toFixed(2)}</strong>
-                {/* Prevents duplicate submissions while the mutation is pending. */}
-                <button type="submit" disabled={orderMutation.isPending}>
-                  {orderMutation.isPending ? 'Placing order...' : 'Place order'}
-                </button>
-              </aside>
-            </form>
-          )}
-        </section>
-      )}
-
-      {/* Renders location selection when locations is selected. */}
-      {tab === 'locations' && (
-        // Groups the cascading location selectors.
-        <section className="store-section">
-          {/* Names the location page. */}
-          <h2>Delivery location</h2>
-          {/* Arranges province, city, and barangay controls responsively. */}
-          <div className="location-form">
-            {/* Provides the province selector. */}
-            <label>
-              {/* Names the province field. */}
-              Province
-              {/* Resets city selection whenever province changes. */}
-              <select value={provinceId} onChange={event => {
-                // Stores the selected province identifier.
-                setProvinceId(event.target.value)
-                // Clears stale city data and selection.
-                setCityId('')
-              }}>
-                {/* Provides an explicit empty selection. */}
-                <option value="">Select province</option>
-                {/* Maps API province data into options. */}
-                {provincesQuery.data?.items.map(province => (
-                  // Uses the stable province identifier as the option key and value.
-                  <option key={province.provinceId} value={province.provinceId}>{province.provinceName}</option>
-                ))}
-              </select>
-            </label>
-            {/* Provides the city selector. */}
-            <label>
-              {/* Names the city field. */}
-              City
-              {/* Disables city selection until a province is chosen. */}
-              <select value={cityId} onChange={event => setCityId(event.target.value)} disabled={!provinceId}>
-                {/* Provides an explicit empty city selection. */}
-                <option value="">Select city</option>
-                {/* Maps cached city data into options. */}
-                {citiesQuery.data?.items.map(city => (
-                  // Uses the city identifier as the option key and value.
-                  <option key={city.cityId} value={city.cityId}>{city.cityName}</option>
-                ))}
-              </select>
-            </label>
-            {/* Provides the barangay selector. */}
-            <label>
-              {/* Names the barangay field. */}
-              Barangay
-              {/* Disables barangay selection until a city is chosen. */}
-              <select disabled={!cityId} defaultValue="">
-                {/* Provides an explicit empty barangay selection. */}
-                <option value="">Select barangay</option>
-                {/* Maps cached barangay data into options. */}
-                {barangaysQuery.data?.items.map(barangay => (
-                  // Uses the compound response identifier as the option key and value.
-                  <option key={barangay.barangayId} value={barangay.barangayId}>{barangay.barangayName}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-      )}
+      <CartPanel
+        open={cartOpen}
+        onOpenChange={setCartOpen}
+        items={cart}
+        onQty={(item, change) => updateQuantity(item.product.productId, item.quantity + change)}
+        onRemove={item => updateQuantity(item.product.productId, 0)}
+        onCheckout={checkout}
+        isCheckingOut={orderMutation.isPending}
+        error={error}
+      />
     {/* Closes the top-level React container. */}
     </main>
   )
