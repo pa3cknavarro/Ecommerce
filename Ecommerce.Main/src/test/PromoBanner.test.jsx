@@ -8,6 +8,21 @@ afterEach(() => {
 })
 
 describe('PromoBanner', () => {
+  it('uses the full parent width with balanced responsive columns and a flexible content column', () => {
+    const { container } = render(<PromoBanner />)
+
+    const banner = container.querySelector('section')
+    const content = banner.firstElementChild
+    const imagePanel = content.nextElementSibling
+
+    expect(banner).toHaveClass('w-full', 'min-w-0', 'sm:grid-cols-2')
+    expect(content).toHaveClass('h-full', 'w-full', 'min-w-0')
+    expect(screen.getByRole('heading', { name: 'Free shipping on orders over ₱3,000' }))
+      .toHaveClass('w-full', 'text-white')
+    expect(imagePanel).toHaveClass('hidden', 'sm:block', 'min-w-0', 'overflow-hidden')
+    expect(imagePanel.querySelector('img')).toHaveClass('h-full', 'w-full', 'object-cover')
+  })
+
   it('renders the first promotion and advances through the supplied slides', () => {
     const { container } = render(<PromoBanner />)
 
@@ -32,7 +47,7 @@ describe('PromoBanner', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     const heading = screen.getByRole('heading', { name: 'New: Hybrid corn seeds now in stock.' })
-    expect(heading).toHaveClass('!text-white', 'lg:!text-[22.5px]')
+    expect(heading).toHaveClass('text-white', 'sm:text-lg', 'lg:text-[22.5px]')
     expect(screen.getByText('High-yield, drought-tolerant varieties.')).toBeInTheDocument()
     expect(screen.getByText('Browse seeds')).toBeInTheDocument()
     expect(container.querySelector('img')).toHaveAttribute(
