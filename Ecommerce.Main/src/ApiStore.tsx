@@ -1,5 +1,5 @@
 // Imports React effects and local UI state.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -13,8 +13,7 @@ import ProductCard from '../components/store/ProductCard'
 import BrandLogo from '../components/BrandLogo'
 import AppBanner from '../components/store/AppBanner'
 import CartPanel from '../components/store/CartPanel'
-import StoreBannerCarousel from '../components/store/StoreBannerCarousel'
-import { getStoreBannerSlides } from '../components/store/storeBannerConfig'
+import PromoBanner from '../components/store/PromoBanner'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -137,10 +136,6 @@ export default function App() {
   }, [cart, cartUserId, user?.id])
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
-  const bannerSlides = useMemo(
-    () => getStoreBannerSlides(productsQuery.data?.items),
-    [productsQuery.data?.items],
-  )
   const catalogQuery = productFilter === 'best-sellers'
     ? bestSellersQuery
     : productFilter === 'recently-bought'
@@ -282,21 +277,10 @@ export default function App() {
       {/* Displays successful checkout feedback as status text. */}
       {orderMessage && <p className="success" role="status">{orderMessage}</p>}
 
-      <section className="store-hero">
-        <div className="store-hero-copy">
-          <p className="store-eyebrow">CVAEC · Farm and pet supplies</p>
-          <h2>Everything your farm and pets need.</h2>
-          <p>Quality essentials for growing, nourishing, and caring—selected for your home and business.</p>
-          <button type="button" className="hero-action" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>
-            Browse products
-          </button>
+      <section className="store-section" id="catalog">
+        <div className="mt-6 mb-6 sm:mt-8 sm:mb-8">
+          <PromoBanner />
         </div>
-        <div className="store-hero-art">
-          <StoreBannerCarousel slides={bannerSlides} />
-        </div>
-      </section>
-
-        <section className="store-section" id="catalog">
           <div className="catalog-layout">
             <aside className="store-categories">
               <p className="store-eyebrow">Categories</p>
