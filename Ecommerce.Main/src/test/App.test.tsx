@@ -284,7 +284,9 @@ describe('Ecommerce Main', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 2 items' }))
 
     expect(screen.getAllByText('Cold Brew Coffee')).toHaveLength(1)
-    expect(screen.getByText('₱500')).toBeInTheDocument()
+    expect(screen.getByText('Subtotal').parentElement).toHaveTextContent('₱500')
+    expect(screen.getByText('Shipping Cost').parentElement).toHaveTextContent('₱0')
+    expect(screen.getByText('Grand Total').parentElement).toHaveTextContent('₱500')
     expect(screen.getByRole('button', { name: 'Increase Cold Brew Coffee quantity' })).toBeInTheDocument()
   })
 })

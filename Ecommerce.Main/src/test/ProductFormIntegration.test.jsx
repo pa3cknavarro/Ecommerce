@@ -13,12 +13,15 @@ const secondProvinceId = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
 
 const productSection = SECTIONS.flatMap((group) => group.items)
   .find((item) => item.key === 'products')
+const categorySection = SECTIONS.flatMap((group) => group.items)
+  .find((item) => item.key === 'categories')
+const adminUsername = 'admin-test'
 
-function mockAdminLists(products = []) {
+function mockAdminLists(products = [], categories = [{ categoryId, categoryName: 'Food' }]) {
   vi.spyOn(ecommerceApi.admin, 'list').mockImplementation(async (entity) => ({
     items: {
       Product: products,
-      Category: [{ categoryId, categoryName: 'Food' }],
+      Category: categories,
       UnitOfMeasure: [
         { id: unitId, uom: 'Bag' },
         { id: secondUnitId, uom: 'Piece' },
@@ -53,7 +56,7 @@ describe('integrated product form', () => {
   it('creates a product with multiple prices and areas in one submission', async () => {
     mockAdminLists()
     const saveProduct = vi.spyOn(ecommerceApi.admin, 'saveProduct').mockResolvedValue({})
-    render(<EntityManager section={productSection} userRole="Admin" />)
+    render(<EntityManager section={productSection} userRole="Admin" username={adminUsername} />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
     await screen.findByRole('option', { name: 'Food' })
@@ -77,6 +80,7 @@ describe('integrated product form', () => {
     expect(saveProduct).toHaveBeenCalledWith(null, expect.objectContaining({
       productName: 'New Product',
       categoryId,
+      createdBy: adminUsername,
       unitPrices: [
         { uomId: unitId, price: 19.95 },
         { uomId: secondUnitId, price: 5 },
@@ -91,7 +95,7 @@ describe('integrated product form', () => {
   it('blocks duplicate unit and area assignments with inline errors', async () => {
     mockAdminLists()
     const saveProduct = vi.spyOn(ecommerceApi.admin, 'saveProduct').mockResolvedValue({})
-    render(<EntityManager section={productSection} userRole="Admin" />)
+    render(<EntityManager section={productSection} userRole="Admin" username={adminUsername} />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
     await screen.findByRole('option', { name: 'Food' })
@@ -128,7 +132,7 @@ describe('integrated product form', () => {
     })
     const saveProduct = vi.spyOn(ecommerceApi.admin, 'saveProduct').mockResolvedValue({})
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<EntityManager section={productSection} userRole="Admin" />)
+    render(<EntityManager section={productSection} userRole="Admin" username={adminUsername} />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Products record' }))
     await screen.findByRole('option', { name: 'Food' })
@@ -142,7 +146,41 @@ describe('integrated product form', () => {
     expect(saveProduct).toHaveBeenCalledWith(productId, expect.objectContaining({
       unitPrices: [{ unitPriceId: 'price-1', uomId: unitId, price: 12 }],
       areasAvailable: [{ provinceId: secondProvinceId, isAvailable: true }],
+      modifiedBy: adminUsername,
     }))
+  })
+
+  describe('admin record audit fields', () => {
+    it('sends the signed-in username when creating and editing a regular record', async () => {
+      mockAdminLists()
+      const create = vi.spyOn(ecommerceApi.admin, 'create').mockResolvedValue({})
+      render(<EntityManager section={categorySection} userRole="Admin" username={adminUsername} />)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'New Category' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+      await waitFor(() => expect(create).toHaveBeenCalledWith(
+        'Category',
+        expect.objectContaining({ categoryName: 'New Category', createdBy: adminUsername }),
+      ))
+    })
+
+    it('sends the signed-in username when editing a regular record', async () => {
+      mockAdminLists([], [{ categoryId, categoryName: 'Existing Category' }])
+      const update = vi.spyOn(ecommerceApi.admin, 'update').mockResolvedValue({})
+      render(<EntityManager section={categorySection} userRole="Admin" username={adminUsername} />)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Categories record' }))
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Updated Category' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(update).toHaveBeenCalledWith(
+        'Category',
+        expect.objectContaining({ categoryId }),
+        expect.objectContaining({ categoryName: 'Updated Category', modifiedBy: adminUsername }),
+      ))
+    })
   })
 
   it('keeps child collections out of the admin navigation', () => {

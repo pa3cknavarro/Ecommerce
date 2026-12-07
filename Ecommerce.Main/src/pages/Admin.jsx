@@ -60,7 +60,7 @@ export default function Admin() {
           ) : active.component === "reports" ? (
             <Reports />
           ) : (
-            <EntityManager section={active} userRole={role} />
+            <EntityManager section={active} userRole={role} username={user.username} />
           )}
         </main>
       </div>
