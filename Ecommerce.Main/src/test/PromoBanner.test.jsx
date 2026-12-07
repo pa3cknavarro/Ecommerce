@@ -19,6 +19,7 @@ describe('PromoBanner', () => {
       'https://media.base44.com/images/public/6a8e324dae5ca7b41e515045/b0180eae5_generated_image.png',
     )
     expect(container.querySelector('img')).toHaveAttribute('alt', '')
+    expect(container.querySelector('img')).toHaveClass('object-cover')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('Feed Sale — 10% off all Animal Feeds')).toBeInTheDocument()
@@ -30,13 +31,15 @@ describe('PromoBanner', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByText('New: Hybrid corn seeds now in stock.')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'New: Hybrid corn seeds now in stock.' })
+    expect(heading).toHaveClass('!text-white', 'lg:!text-[22.5px]')
     expect(screen.getByText('High-yield, drought-tolerant varieties.')).toBeInTheDocument()
     expect(screen.getByText('Browse seeds')).toBeInTheDocument()
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
       'https://media.base44.com/images/public/6a8e324dae5ca7b41e515045/351e576cd_generated_image.png',
     )
+    expect(container.querySelector('section')).toHaveClass('sm:grid-cols-2', 'sm:min-h-80')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('Free shipping on orders over ₱3,000')).toBeInTheDocument()
