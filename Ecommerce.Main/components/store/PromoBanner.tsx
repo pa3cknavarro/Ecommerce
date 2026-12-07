@@ -48,26 +48,26 @@ export default function PromoBanner() {
 
   return (
     <section
-      className="relative grid w-full grid-cols-1 overflow-hidden rounded-2xl bg-[#6E0B0B] text-[#FFF7F4] sm:grid-cols-[minmax(0,60%)_40%]"
+      className="relative grid min-h-48 w-full grid-cols-1 overflow-hidden rounded-2xl bg-[#6E0B0B] text-[#FFF7F4] sm:min-h-80 sm:grid-cols-2"
       aria-label="Store promotions"
       aria-roledescription="carousel"
     >
-      <div className="flex flex-col items-start justify-center gap-2 p-4 sm:gap-3 sm:p-8 lg:p-10">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFF7F4]/10 sm:h-11 sm:w-11">
-          <SlideIcon aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
+      <div className="flex flex-col items-start justify-center gap-1.5 px-12 py-3 sm:gap-[9px] sm:px-12 sm:py-6 lg:px-14 lg:py-8">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#FFF7F4]/10 sm:h-8 sm:w-8">
+          <SlideIcon aria-hidden="true" className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
-        <h2 className="font-display text-base font-semibold leading-tight tracking-tight sm:text-2xl lg:text-3xl">
+        <h2 className="!font-display !text-xs !text-white font-semibold leading-tight tracking-tight sm:!text-lg lg:!text-[22.5px]">
           {activeSlide.title}
         </h2>
-        <p className="text-xs text-[#FFF7F4]/70 sm:text-base">
+        <p className="text-[9px] text-[#FFF7F4]/70 sm:text-xs">
           {activeSlide.subtitle}
         </p>
-        <span className="rounded-full bg-[#FFF7F4] px-6 py-3 text-[11px] font-medium text-[#6E0B0B] sm:px-8 sm:py-4 sm:text-xs">
+        <span className="rounded-full bg-[#FFF7F4] px-5 py-2 text-[9px] font-medium text-[#6E0B0B] sm:px-6 sm:py-3 sm:text-[10px]">
           {activeSlide.buttonLabel}
         </span>
       </div>
 
-      <div className="relative hidden min-h-[18rem] overflow-hidden sm:block">
+      <div className="relative hidden min-h-80 overflow-hidden sm:block">
         <img
           src={activeSlide.image}
           alt=""
@@ -79,17 +79,17 @@ export default function PromoBanner() {
         type="button"
         aria-label="Previous"
         onClick={showPrevious}
-        className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#121212]/40 text-white transition-colors hover:bg-[#121212]/60 sm:left-3"
+        className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#121212]/40 text-white transition-colors hover:bg-[#121212]/60 sm:left-3 sm:h-8 sm:w-8"
       >
-        <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <ChevronLeft aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
       </button>
       <button
         type="button"
         aria-label="Next"
         onClick={showNext}
-        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#121212]/40 text-white transition-colors hover:bg-[#121212]/60 sm:right-3"
+        className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#121212]/40 text-white transition-colors hover:bg-[#121212]/60 sm:right-3 sm:h-8 sm:w-8"
       >
-        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <ChevronRight aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
       </button>
 
       <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
