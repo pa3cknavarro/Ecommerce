@@ -8,6 +8,7 @@ public class ProductResponse
     public string ProductName { get; set; } = string.Empty;
     public string ProductDescription { get; set; } = string.Empty;
     public Guid CategoryId { get; set; }
+    public string CategoryName { get; set; } = string.Empty;
     public string ProductImageUrl { get; set; } = string.Empty;
     public bool InStock { get; set; }
     public ProductPriceResponse? DefaultPrice { get; set; }

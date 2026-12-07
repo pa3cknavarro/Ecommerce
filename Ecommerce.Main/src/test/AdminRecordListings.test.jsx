@@ -15,6 +15,7 @@ const records = {
     customerId,
     companyName: 'Northwind Foods',
     customerClassId: 'class-id-internal',
+    className: 'Retail',
     contactPerson: 'A. Customer',
     emailAddress: 'customer@example.test',
     contactNumber: '123',
@@ -23,6 +24,7 @@ const records = {
     productId,
     productName: 'Whole Grain',
     categoryId: 'category-id-internal',
+    categoryName: 'Feed',
     inStock: true,
   }],
   City: [{
@@ -60,8 +62,8 @@ describe('admin record listings', () => {
     }))
 
     const cases = [
-      { key: 'customers', title: 'Customers', shown: ['Northwind Foods'], hidden: [customerId], columns: ['Name'] },
-      { key: 'products', title: 'Products', shown: ['Whole Grain'], hidden: [productId], columns: ['Name'] },
+      { key: 'customers', title: 'Customers', shown: ['Northwind Foods', 'Retail'], hidden: [customerId, 'class-id-internal'], columns: ['Name', 'Class Name'] },
+      { key: 'products', title: 'Products', shown: ['Whole Grain', 'Feed'], hidden: [productId, 'category-id-internal'], columns: ['Name', 'Category Name'] },
       { key: 'cities', title: 'Cities', shown: ['Cebu City', 'Cebu'], hidden: [provinceId], columns: ['Name', 'Province Name'] },
       { key: 'barangays', title: 'Barangays', shown: ['Lahug', 'Cebu City', 'Cebu'], hidden: [provinceId, cityId], columns: ['Barangay', 'Province Name', 'City Name'] },
     ]

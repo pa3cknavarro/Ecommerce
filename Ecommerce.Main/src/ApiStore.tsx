@@ -1,5 +1,5 @@
 // Imports React effects and local UI state.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -13,6 +13,8 @@ import ProductCard from '../components/store/ProductCard'
 import BrandLogo from '../components/BrandLogo'
 import AppBanner from '../components/store/AppBanner'
 import CartPanel from '../components/store/CartPanel'
+import StoreBannerCarousel from '../components/store/StoreBannerCarousel'
+import { getStoreBannerSlides } from '../components/store/storeBannerConfig'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -135,7 +137,10 @@ export default function App() {
   }, [cart, cartUserId, user?.id])
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
-  const featuredImage = productsQuery.data?.items.find(product => product.productImageUrl)?.productImageUrl
+  const bannerSlides = useMemo(
+    () => getStoreBannerSlides(productsQuery.data?.items),
+    [productsQuery.data?.items],
+  )
   const catalogQuery = productFilter === 'best-sellers'
     ? bestSellersQuery
     : productFilter === 'recently-bought'
@@ -287,13 +292,7 @@ export default function App() {
           </button>
         </div>
         <div className="store-hero-art">
-          {featuredImage ? (
-            <img src={featuredImage} alt="" />
-          ) : (
-            <div className="hero-art-placeholder" aria-hidden="true">
-              <Sprout className="h-28 w-28" strokeWidth={1} />
-            </div>
-          )}
+          <StoreBannerCarousel slides={bannerSlides} />
         </div>
       </section>
 

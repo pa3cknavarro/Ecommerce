@@ -39,6 +39,7 @@ public class ProductEndpoints : ICarterModule
                 {
                     ProductId = p.ProductId, ProductName = p.ProductName,
                     ProductDescription = p.ProductDescription, CategoryId = p.CategoryId,
+                    CategoryName = p.Category.CategoryName ?? string.Empty,
                     ProductImageUrl = p.ProductImageUrl, InStock = p.InStock,
                     DefaultPrice = p.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
                         .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
@@ -84,6 +85,7 @@ public class ProductEndpoints : ICarterModule
                     ProductName = item.Product.ProductName,
                     ProductDescription = item.Product.ProductDescription,
                     CategoryId = item.Product.CategoryId,
+                    CategoryName = item.Product.Category.CategoryName ?? string.Empty,
                     ProductImageUrl = item.Product.ProductImageUrl,
                     InStock = item.Product.InStock,
                     DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
@@ -144,6 +146,7 @@ public class ProductEndpoints : ICarterModule
                     ProductName = item.Product.ProductName,
                     ProductDescription = item.Product.ProductDescription,
                     CategoryId = item.Product.CategoryId,
+                    CategoryName = item.Product.Category.CategoryName ?? string.Empty,
                     ProductImageUrl = item.Product.ProductImageUrl,
                     InStock = item.Product.InStock,
                     DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
@@ -206,6 +209,7 @@ public class ProductEndpoints : ICarterModule
                     ProductName = product.ProductName,
                     ProductDescription = product.ProductDescription,
                     CategoryId = product.CategoryId,
+                    CategoryName = product.Category.CategoryName ?? string.Empty,
                     ProductImageUrl = product.ProductImageUrl,
                     InStock = product.InStock,
                     DefaultPrice = product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
@@ -223,6 +227,7 @@ public class ProductEndpoints : ICarterModule
             {
                 ProductId = p.ProductId, ProductName = p.ProductName,
                 ProductDescription = p.ProductDescription, CategoryId = p.CategoryId,
+                CategoryName = p.CategoryName,
                 ProductImageUrl = p.ProductImageUrl, InStock = p.InStock,
                 DefaultPrice = p.DefaultPrice
             });
@@ -247,8 +252,9 @@ public class ProductEndpoints : ICarterModule
     private static async Task<IResult> CreateProductAsync(
         CreateProductRequest request, AppDbContext db, HttpContext http)
     {
-        var validationError = await ValidateRequestAsync(request, db);
-        if (validationError is not null) return ValidationError(http, validationError);
+        var validation = await ValidateRequestAsync(request, db);
+        if (validation.Error is not null) return ValidationError(http, validation.Error);
+        if (validation.Category is null) return ValidationError(http, "Category does not exist.");
         if (request.UnitPrices?.Any(price => price.UnitPriceId.HasValue) == true ||
             request.AreasAvailable?.Any(area => area.AreaAvailableId.HasValue) == true)
             return ValidationError(http, "Child record identifiers cannot be supplied when creating a product.");
@@ -259,6 +265,7 @@ public class ProductEndpoints : ICarterModule
             ProductName = request.ProductName.Trim(),
             ProductDescription = request.ProductDescription ?? string.Empty,
             CategoryId = request.CategoryId,
+            Category = validation.Category,
             ProductImageUrl = request.ProductImageUrl ?? string.Empty,
             InStock = request.InStock,
             CreatedBy = request.CreatedBy ?? "system",
@@ -292,8 +299,9 @@ public class ProductEndpoints : ICarterModule
     private static async Task<IResult> UpdateProductAsync(
         Guid productId, CreateProductRequest request, AppDbContext db, HttpContext http)
     {
-        var validationError = await ValidateRequestAsync(request, db);
-        if (validationError is not null) return ValidationError(http, validationError);
+        var validation = await ValidateRequestAsync(request, db);
+        if (validation.Error is not null) return ValidationError(http, validation.Error);
+        if (validation.Category is null) return ValidationError(http, "Category does not exist.");
 
         var product = await db.Products
             .Include(item => item.UnitPrices)
@@ -313,6 +321,7 @@ public class ProductEndpoints : ICarterModule
         product.ProductName = request.ProductName.Trim();
         product.ProductDescription = request.ProductDescription ?? string.Empty;
         product.CategoryId = request.CategoryId;
+        product.Category = validation.Category;
         product.ProductImageUrl = request.ProductImageUrl ?? string.Empty;
         product.InStock = request.InStock;
 
@@ -389,45 +398,48 @@ public class ProductEndpoints : ICarterModule
         return Results.Ok(ProductResponseFor(product));
     }
 
-    private static async Task<string?> ValidateRequestAsync(CreateProductRequest request, AppDbContext db)
+    private sealed record ProductRequestValidation(string? Error, Ecommerce.Api.Models.Category? Category);
+
+    private static async Task<ProductRequestValidation> ValidateRequestAsync(
+        CreateProductRequest request, AppDbContext db)
     {
-        if (string.IsNullOrWhiteSpace(request.ProductName)) return "ProductName is required.";
-        if (request.CategoryId == Guid.Empty ||
-            !await db.Categories.AnyAsync(category => category.CategoryId == request.CategoryId))
-            return "Category does not exist.";
+        if (string.IsNullOrWhiteSpace(request.ProductName))
+            return new("ProductName is required.", null);
+        var category = await db.Categories.FindAsync(request.CategoryId);
+        if (category is null) return new("Category does not exist.", null);
         if (request.UnitPrices?.Any(price => price is null) == true)
-            return "Unit price entries cannot be null.";
+            return new("Unit price entries cannot be null.", null);
         if (request.AreasAvailable?.Any(area => area is null) == true)
-            return "Area availability entries cannot be null.";
+            return new("Area availability entries cannot be null.", null);
 
         var unitPrices = request.UnitPrices ?? [];
         if (unitPrices.Any(price => price.UomId == Guid.Empty || price.Price is null || price.Price < 0))
-            return "Each unit price requires a unit of measure and a non-negative price.";
+            return new("Each unit price requires a unit of measure and a non-negative price.", null);
         if (unitPrices.GroupBy(price => price.UomId).Any(grouping => grouping.Count() > 1))
-            return "A unit of measure can only have one price per product.";
+            return new("A unit of measure can only have one price per product.", null);
         if (unitPrices.Any(price => price.UnitPriceId == Guid.Empty) ||
             unitPrices.Where(price => price.UnitPriceId.HasValue)
                 .GroupBy(price => (price.UnitPriceId, price.UomId)).Any(grouping => grouping.Count() > 1))
-            return "Unit price record identifiers must be unique and non-empty.";
+            return new("Unit price record identifiers must be unique and non-empty.", null);
 
         var areas = request.AreasAvailable ?? [];
         if (areas.Any(area => area.ProvinceId == Guid.Empty))
-            return "Each availability entry requires a province.";
+            return new("Each availability entry requires a province.", null);
         if (areas.GroupBy(area => area.ProvinceId).Any(grouping => grouping.Count() > 1))
-            return "A province can only be assigned once per product.";
+            return new("A province can only be assigned once per product.", null);
         if (areas.Any(area => area.AreaAvailableId == Guid.Empty) ||
             areas.Where(area => area.AreaAvailableId.HasValue).GroupBy(area => area.AreaAvailableId).Any(grouping => grouping.Count() > 1))
-            return "Area availability record identifiers must be unique and non-empty.";
+            return new("Area availability record identifiers must be unique and non-empty.", null);
 
         var unitIds = unitPrices.Select(price => price.UomId).Distinct().ToList();
         if (unitIds.Count > 0 && await db.UnitOfMeasures.CountAsync(unit => unitIds.Contains(unit.Id)) != unitIds.Count)
-            return "One or more units of measure do not exist.";
+            return new("One or more units of measure do not exist.", null);
 
         var provinceIds = areas.Select(area => area.ProvinceId).Distinct().ToList();
         if (provinceIds.Count > 0 && await db.Provinces.CountAsync(province => provinceIds.Contains(province.ProvinceId)) != provinceIds.Count)
-            return "One or more provinces do not exist.";
+            return new("One or more provinces do not exist.", null);
 
-        return null;
+        return new(null, category);
     }
 
     private static string? ValidateChildOwnership(Product product, CreateProductRequest request)
@@ -471,6 +483,7 @@ public class ProductEndpoints : ICarterModule
         ProductName = product.ProductName,
         ProductDescription = product.ProductDescription,
         CategoryId = product.CategoryId,
+        CategoryName = product.Category.CategoryName ?? string.Empty,
         ProductImageUrl = product.ProductImageUrl,
         InStock = product.InStock
     };

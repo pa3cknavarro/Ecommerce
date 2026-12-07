@@ -13,7 +13,7 @@ export const SECTIONS = [
         key: "customers", label: "Customers", entity: "Customer", title: "Customers",
         columns: [
           { key: "companyName", label: "Name" },
-          { key: "customerClassId", label: "Class ID" },
+          { key: "className", label: "Class Name" },
           { key: "contactPerson", label: "Contact" },
           { key: "emailAddress", label: "Email" },
           { key: "contactNumber", label: "Phone" },
@@ -47,7 +47,7 @@ export const SECTIONS = [
         key: "products", label: "Products", entity: "Product", title: "Products",
         columns: [
           { key: "productName", label: "Name" },
-          { key: "categoryId", label: "Category ID" },
+          { key: "categoryName", label: "Category Name" },
           { key: "inStock", label: "In Stock", render: (value) => (value ? "Yes" : "No") },
         ],
         fields: [
