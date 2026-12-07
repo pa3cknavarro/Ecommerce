@@ -11,10 +11,10 @@
   "categories": ["shopping", "lifestyle"],
   "icons": [
     {
-      "src": "/images/vaec-logo.png",
-      "sizes": "1310x857",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/images/vaec-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
