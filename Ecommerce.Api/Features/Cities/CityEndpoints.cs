@@ -43,6 +43,7 @@ public class CityEndpoints : ICarterModule
             .Select(c => new CityResponse
             {
                 ProvinceId = c.ProvinceId, CityId = c.CityId, CityName = c.CityName,
+                ProvinceName = c.Province.ProvinceName,
                 ZipCode = c.ZipCode, CreatedBy = c.CreatedBy, CreatedOn = c.CreatedOn
             }).ToListAsync();
         return Results.Ok(new PaginatedResponse<CityResponse>
@@ -53,19 +54,22 @@ public class CityEndpoints : ICarterModule
 
     private static async Task<IResult> GetByIdAsync(Guid provinceId, Guid cityId, AppDbContext db, HttpContext http)
     {
-        var c = await db.Cities.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.ProvinceId == provinceId && x.CityId == cityId);
-        if (c is null)
+        var city = await db.Cities.AsNoTracking()
+            .Where(item => item.ProvinceId == provinceId && item.CityId == cityId)
+            .Select(item => new CityResponse
+            {
+                ProvinceId = item.ProvinceId, CityId = item.CityId, CityName = item.CityName,
+                ProvinceName = item.Province.ProvinceName,
+                ZipCode = item.ZipCode, CreatedBy = item.CreatedBy, CreatedOn = item.CreatedOn
+            })
+            .FirstOrDefaultAsync();
+        if (city is null)
             return Results.NotFound(new ErrorEnvelope
             {
                 TraceId = http.TraceIdentifier, Status = 404, Title = "Not Found",
                 Detail = "City not found."
             });
-        return Results.Ok(new CityResponse
-        {
-            ProvinceId = c.ProvinceId, CityId = c.CityId, CityName = c.CityName,
-            ZipCode = c.ZipCode, CreatedBy = c.CreatedBy, CreatedOn = c.CreatedOn
-        });
+        return Results.Ok(city);
     }
 
     private static async Task<IResult> CreateAsync(CreateCityRequest req, AppDbContext db, HttpContext http)
@@ -98,13 +102,15 @@ public class CityEndpoints : ICarterModule
         return Results.Created($"/api/v1/cities/{entity.ProvinceId}/{entity.CityId}", new CityResponse
         {
             ProvinceId = entity.ProvinceId, CityId = entity.CityId, CityName = entity.CityName,
+            ProvinceName = province.ProvinceName,
             ZipCode = entity.ZipCode, CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
         });
     }
 
     private static async Task<IResult> UpdateAsync(Guid provinceId, Guid cityId, UpdateCityRequest req, AppDbContext db, HttpContext http)
     {
-        var entity = await db.Cities.FindAsync(provinceId, cityId);
+        var entity = await db.Cities.Include(city => city.Province)
+            .FirstOrDefaultAsync(city => city.ProvinceId == provinceId && city.CityId == cityId);
         if (entity is null)
             return Results.NotFound(new ErrorEnvelope
             {
@@ -117,6 +123,7 @@ public class CityEndpoints : ICarterModule
         return Results.Ok(new CityResponse
         {
             ProvinceId = entity.ProvinceId, CityId = entity.CityId, CityName = entity.CityName,
+            ProvinceName = entity.Province.ProvinceName,
             ZipCode = entity.ZipCode, CreatedBy = entity.CreatedBy, CreatedOn = entity.CreatedOn
         });
     }
