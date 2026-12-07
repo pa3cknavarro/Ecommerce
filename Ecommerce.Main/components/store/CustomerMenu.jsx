@@ -21,7 +21,7 @@ const STATUS_COLOR = {
   Cancelled: "bg-red-100 text-red-700",
 };
 
-export default function CustomerMenu({ user, customer, orders, onCustomerUpdate, onLogout }) {
+export default function CustomerMenu({ user, customer, orders, onCustomerUpdate }) {
   const [open, setOpen] = useState(null);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -112,9 +112,6 @@ export default function CustomerMenu({ user, customer, orders, onCustomerUpdate,
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setOpen("password")}>
             <KeyRound className="mr-2 h-4 w-4" /> Change Password
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onLogout()}>
-            Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

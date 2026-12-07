@@ -6,7 +6,6 @@ declare const CustomerMenu: ComponentType<{
   customer: CustomerProfile | undefined;
   orders: Order[];
   onCustomerUpdate: (profile: CustomerProfile) => void;
-  onLogout: () => void;
 }>;
 
 export default CustomerMenu;

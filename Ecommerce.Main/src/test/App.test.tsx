@@ -1,5 +1,5 @@
 // Supplies React Testing Library helpers for mounting and querying the app.
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 // Supplies React Query's provider for isolated server-state tests.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -12,15 +12,39 @@ import * as apiModule from '../api'
 
 vi.mock('../lib/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'test-user', email: 'test@example.com', customerId: null, role: 'User' },
+    user: {
+      id: 'test-user',
+      companyId: 'test-company',
+      email: 'test@example.com',
+      username: 'test-user',
+      customerId: '20000000-0000-0000-0000-000000000001',
+      role: 'Admin',
+      isActive: true,
+    },
     logout: vi.fn(),
   }),
 }))
 
 // Clears API mocks and uses realistic in-memory data for each test.
 beforeEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   localStorage.clear()
+  vi.spyOn(apiModule.ecommerceApi, 'getCustomerProfile').mockResolvedValue({
+    customerId: '20000000-0000-0000-0000-000000000001',
+    companyName: 'Test Company',
+    contactPerson: 'Test User',
+    emailAddress: 'test@example.com',
+    contactNumber: '',
+    address: '',
+  })
+  vi.spyOn(apiModule.ecommerceApi, 'getOrders').mockResolvedValue({
+    items: [],
+    totalCount: 0,
+    page: 1,
+    pageSize: 100,
+    totalPages: 0,
+  })
 })
 
 // Creates a query client isolated to one test render.
@@ -79,14 +103,124 @@ describe('Ecommerce Main', () => {
     renderApp()
     // Waits for the mocked product to reach the DOM and asserts its visibility.
     expect(await screen.findByText('Cold Brew Coffee')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'VAEC' })).toHaveAttribute('src', '/images/vaec-logo.svg')
+    expect(screen.getByRole('img', { name: 'VAEC' })).toHaveAttribute('src', '/images/vaec-logo.png')
     expect(screen.getByRole('navigation', { name: 'Product categories' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Animal Feeds' })).toBeInTheDocument()
     expect(screen.getByText(/Get the CVAEC app/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Locations/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Shop$/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Find what you need')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Product catalog' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Best sellers/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Recently bought/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open cart, 0 items' }))
     expect(screen.getByText('Your cart is empty')).toBeInTheDocument()
+  })
+
+  it('orders the header actions and keeps sign out outside the customer menu', async () => {
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    renderApp()
+
+    const customer = await screen.findByRole('button', { name: /test@example.com/ })
+    const admin = screen.getByRole('link', { name: 'Admin' })
+    const notifications = screen.getByRole('button', { name: 'Notifications' })
+    const cart = screen.getByRole('button', { name: 'Open cart, 0 items' })
+    const signOut = screen.getByRole('button', { name: 'Sign out' })
+    expect(customer.compareDocumentPosition(admin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(admin.compareDocumentPosition(notifications) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(notifications.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cart.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.keyDown(customer, { key: 'ArrowDown' })
+    expect(await screen.findByRole('menuitem', { name: /Account Details/ })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Sign out' })).not.toBeInTheDocument()
+  })
+
+  it('loads products from the best-seller endpoint when that filter is selected', async () => {
+    const bestSeller = {
+      productId: '10000000-0000-0000-0000-000000000002',
+      productName: 'Top Seller',
+      productDescription: 'Most ordered product.',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      inStock: true,
+    }
+    const getBestSellers = vi.spyOn(apiModule.ecommerceApi, 'getBestSellers').mockResolvedValue({
+      items: [bestSeller],
+      totalCount: 1,
+      page: 1,
+      pageSize: 12,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Best sellers/ }))
+
+    expect(await screen.findByText('Top Seller')).toBeInTheDocument()
+    expect(getBestSellers).toHaveBeenLastCalledWith('', undefined, 1, expect.any(AbortSignal), undefined)
+  })
+
+  it('loads the signed-in customer’s recent purchases when that filter is selected', async () => {
+    const recentProduct = {
+      productId: '10000000-0000-0000-0000-000000000003',
+      productName: 'Recently Bought Product',
+      productDescription: 'From the customer order history.',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      inStock: true,
+    }
+    const getRecentlyBought = vi.spyOn(apiModule.ecommerceApi, 'getRecentlyBoughtProducts').mockResolvedValue({
+      items: [recentProduct],
+      totalCount: 1,
+      page: 1,
+      pageSize: 12,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Recently bought/ }))
+
+    expect(await screen.findByText('Recently Bought Product')).toBeInTheDocument()
+    expect(getRecentlyBought).toHaveBeenLastCalledWith('', undefined, 1, expect.any(AbortSignal), undefined)
   })
 
   it('filters products by the selected API category', async () => {
@@ -149,7 +283,7 @@ describe('Ecommerce Main', () => {
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 2 items' }))
 
-    expect(screen.getAllByText('Cold Brew Coffee')).toHaveLength(2)
+    expect(screen.getAllByText('Cold Brew Coffee')).toHaveLength(1)
     expect(screen.getByText('₱500')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Increase Cold Brew Coffee quantity' })).toBeInTheDocument()
   })

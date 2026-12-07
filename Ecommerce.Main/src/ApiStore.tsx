@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { LayoutGrid, ShoppingCart, Sprout } from 'lucide-react'
+import { Clock3, LayoutGrid, LogOut, ShoppingCart, Sprout, TrendingUp } from 'lucide-react'
 // Imports structured API errors and typed product models from the centralized client.
 import { Category, EcommerceApiError, Product, ecommerceApi } from './api'
 import { useAuth } from './lib/AuthContext'
@@ -65,6 +65,7 @@ export default function App() {
   // Tracks the product search field value.
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [productFilter, setProductFilter] = useState<'all' | 'best-sellers' | 'recently-bought'>('all')
   // Tracks user-visible API or validation errors.
   const [error, setError] = useState('')
   // Loads the cart from browser storage and tracks subsequent cart changes.
@@ -89,6 +90,16 @@ export default function App() {
     queryKey: ['products', search, categoryId, provinceId],
     // Requests products while forwarding React Query cancellation.
     queryFn: ({ signal }) => ecommerceApi.getProducts(search, categoryId || undefined, 1, signal, provinceId || undefined),
+  })
+  const bestSellersQuery = useQuery({
+    queryKey: ['best-sellers', search, categoryId, provinceId],
+    queryFn: ({ signal }) => ecommerceApi.getBestSellers(search, categoryId || undefined, 1, signal, provinceId || undefined),
+    enabled: productFilter === 'best-sellers',
+  })
+  const recentlyBoughtQuery = useQuery({
+    queryKey: ['recently-bought', user?.customerId, search, categoryId, provinceId],
+    queryFn: ({ signal }) => ecommerceApi.getRecentlyBoughtProducts(search, categoryId || undefined, 1, signal, provinceId || undefined),
+    enabled: productFilter === 'recently-bought' && Boolean(user?.customerId),
   })
   const ordersQuery = useQuery({
     queryKey: ['orders', user?.customerId],
@@ -125,6 +136,11 @@ export default function App() {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const featuredImage = productsQuery.data?.items.find(product => product.productImageUrl)?.productImageUrl
+  const catalogQuery = productFilter === 'best-sellers'
+    ? bestSellersQuery
+    : productFilter === 'recently-bought'
+      ? recentlyBoughtQuery
+      : productsQuery
 
   // Adds a product to the cart or increments an existing cart line.
   function addToCart(product: Product) {
@@ -233,15 +249,14 @@ export default function App() {
           <BrandLogo size="sm" />
         </a>
         <nav aria-label="Store navigation">
-          {user?.role === 'Admin' && <Link className="admin-pill" to="/admin">Admin</Link>}
-          <NotificationBell />
           <CustomerMenu
             user={user}
             customer={profileQuery.data}
             orders={ordersQuery.data?.items ?? []}
             onCustomerUpdate={updated => queryClient.setQueryData(['customer-profile', user?.customerId], updated)}
-            onLogout={logout}
           />
+          {user?.role === 'Admin' && <Link className="admin-pill" to="/admin">Admin</Link>}
+          <NotificationBell />
           <button
             type="button"
             className="cart-button"
@@ -250,6 +265,9 @@ export default function App() {
           >
             <ShoppingCart aria-hidden="true" />
             {cartCount > 0 && <span className="cart-count" aria-hidden="true">{cartCount}</span>}
+          </button>
+          <button type="button" className="logout-button" aria-label="Sign out" title="Sign out" onClick={() => void logout()}>
+            <LogOut aria-hidden="true" />
           </button>
         </nav>
       </header>
@@ -308,28 +326,48 @@ export default function App() {
             </aside>
             <div className="catalog-main">
               <div className="toolbar">
-                <div>
-                  <p className="store-eyebrow">Find what you need</p>
-                  <h2>Product catalog</h2>
-                </div>
                 <label className="search-field">
                   <span>Search products</span>
                   <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." />
                 </label>
-              </div>
-              {productsQuery.isPending ? <p>Loading products...</p> : productsQuery.isError ? (
-                <p role="alert">{productsQuery.error instanceof EcommerceApiError ? productsQuery.error.apiError.detail : 'Unable to load products.'}</p>
-              ) : (
-                <div className="grid">
-                  {productsQuery.data?.items.map(product => (
-                    <ProductCard
-                      key={product.productId}
-                      product={product}
-                      added={cart.some(item => item.product.productId === product.productId)}
-                      onAdd={addToCart}
-                    />
-                  ))}
+                <div className="product-filters" role="group" aria-label="Product filters">
+                  <button
+                    type="button"
+                    className={productFilter === 'best-sellers' ? 'selected' : ''}
+                    aria-pressed={productFilter === 'best-sellers'}
+                    onClick={() => setProductFilter(current => current === 'best-sellers' ? 'all' : 'best-sellers')}
+                  >
+                    <TrendingUp aria-hidden="true" />
+                    Best sellers
+                  </button>
+                  <button
+                    type="button"
+                    className={productFilter === 'recently-bought' ? 'selected' : ''}
+                    aria-pressed={productFilter === 'recently-bought'}
+                    onClick={() => setProductFilter(current => current === 'recently-bought' ? 'all' : 'recently-bought')}
+                  >
+                    <Clock3 aria-hidden="true" />
+                    Recently bought
+                  </button>
                 </div>
+              </div>
+              {productFilter === 'recently-bought' && !user?.customerId ? (
+                <p>Link a customer profile to see recently bought products.</p>
+              ) : catalogQuery.isPending ? <p>Loading products...</p> : catalogQuery.isError ? (
+                <p role="alert">{catalogQuery.error instanceof EcommerceApiError ? catalogQuery.error.apiError.detail : 'Unable to load products.'}</p>
+              ) : (
+                catalogQuery.data?.items.length ? (
+                  <div className="grid">
+                    {catalogQuery.data.items.map(product => (
+                      <ProductCard
+                        key={product.productId}
+                        product={product}
+                        added={cart.some(item => item.product.productId === product.productId)}
+                        onAdd={addToCart}
+                      />
+                    ))}
+                  </div>
+                ) : <p>No products found.</p>
               )}
             </div>
           </div>

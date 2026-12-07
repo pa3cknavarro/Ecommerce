@@ -358,6 +358,20 @@ export const ecommerceApi = {
     // Sends the versioned product request and forwards cancellation.
     return request<PaginatedResponse<Product>>(`${API_BASE_URL}/products?${params}`, { signal });
   },
+  getBestSellers: (search = '', categoryId?: string, page = 1, signal?: AbortSignal, provinceId?: string) => {
+    const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+    if (search) params.set('search', search);
+    if (categoryId) params.set('categoryId', categoryId);
+    if (provinceId) params.set('provinceId', provinceId);
+    return request<PaginatedResponse<Product>>(`${API_BASE_URL}/products/best-sellers?${params}`, { signal });
+  },
+  getRecentlyBoughtProducts: (search = '', categoryId?: string, page = 1, signal?: AbortSignal, provinceId?: string) => {
+    const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+    if (search) params.set('search', search);
+    if (categoryId) params.set('categoryId', categoryId);
+    if (provinceId) params.set('provinceId', provinceId);
+    return request<PaginatedResponse<Product>>(`${API_BASE_URL}/products/recently-bought?${params}`, { signal });
+  },
   // Retrieves one product using its GUID route parameter.
   getProduct: (productId: string) =>
     // Sends the detail request through the centralized client.
