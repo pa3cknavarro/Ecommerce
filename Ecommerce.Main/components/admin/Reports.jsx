@@ -37,14 +37,14 @@ export default function Reports() {
   }, []);
 
   const Block = ({ title, data }) => (
-    <div className="rounded-2xl bg-white p-5 ring-1 ring-emerald-900/10">
+    <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-emerald-900/10 sm:p-5">
       <p className="mb-3 text-sm font-medium text-emerald-950">{title}</p>
       <table className="w-full text-sm">
         <tbody>
           {data.map((r) => (
             <tr key={r.label} className="border-b border-emerald-900/5 last:border-0">
-              <td className="py-2.5 text-emerald-900/70">{r.label}</td>
-              <td className="py-2.5 text-right font-medium text-emerald-950">{r.count}</td>
+              <td className="break-words py-2.5 text-emerald-900/70">{r.label}</td>
+              <td className="whitespace-nowrap py-2.5 text-right font-medium text-emerald-950">{r.count}</td>
             </tr>
           ))}
         </tbody>

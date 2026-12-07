@@ -41,16 +41,16 @@ export default function OrderDetail() {
     return (
       <div className="min-h-screen bg-stone-50">
         <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-stone-50/80 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
             <button
               onClick={() => navigate("/store")}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
             >
               <ArrowLeft className="h-4 w-4" /> Back to store
             </button>
           </div>
         </header>
-        <main className="mx-auto max-w-3xl px-5 py-16 text-center">
+        <main className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-5 sm:py-16">
           <p className="text-sm text-emerald-900/50">Order not found.</p>
         </main>
       </div>
@@ -62,27 +62,27 @@ export default function OrderDetail() {
   return (
     <div className="min-h-screen bg-stone-50">
       <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-stone-50/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900">
               <Leaf className="h-4 w-4 text-emerald-50" />
             </div>
-            <p className="font-display text-lg text-emerald-950">Order Details</p>
+            <p className="font-display text-base text-emerald-950 sm:text-lg">Order Details</p>
           </div>
           <button
             onClick={() => navigate("/store")}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
           >
             <ArrowLeft className="h-4 w-4" /> Back to store
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-5 py-8">
-        <div className="rounded-2xl bg-white p-6 ring-1 ring-emerald-900/10">
-          <div className="flex items-center justify-between">
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-5 sm:py-8">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-emerald-900/10 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl text-emerald-950">{order.orderId}</h1>
+              <h1 className="break-all font-display text-lg text-emerald-950 sm:text-2xl">{order.orderId}</h1>
               <p className="text-sm text-emerald-900/50">{order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "—"}</p>
             </div>
             <span
@@ -94,7 +94,7 @@ export default function OrderDetail() {
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+          <div className="mt-4 grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2 sm:gap-4">
             <div>
               <p className="text-emerald-900/50">Customer</p>
               <p className="text-emerald-950">{order.customerId}</p>

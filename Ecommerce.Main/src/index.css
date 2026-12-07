@@ -6,6 +6,20 @@
 
 @layer base {
   :root {
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 0.75rem;
+    --space-base: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+    --space-3xl: 4rem;
+    --content-max-width: 90rem;
+    --content-gutter: clamp(1rem, 3vw, 2rem);
+    --control-height: 2.75rem;
+    --radius-card: 1rem;
+    --text-body: clamp(0.875rem, 0.9vw, 1rem);
+    --text-title: clamp(1.5rem, 2vw, 2.25rem);
     --background: 20 33% 97%;
     --foreground: 0 0% 7%;
     --card: 0 0% 100%;
@@ -93,12 +107,14 @@
   }
 
   body {
-    @apply bg-background text-foreground font-body overflow-x-hidden;
+    @apply bg-background text-foreground font-body;
+    font-size: var(--text-body);
   }
 }
 
 @layer components {
   .container-app {
-    @apply mx-auto w-full max-w-7xl px-5 lg:px-10;
+    width: min(calc(100% - 2 * var(--content-gutter)), var(--content-max-width));
+    margin-inline: auto;
   }
 }

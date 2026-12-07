@@ -37,22 +37,22 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-stone-50">
       <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-stone-50/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1800px] items-center justify-between px-5 py-4 lg:px-10">
-          <div className="flex items-center gap-3">
+        <div className="container-app flex items-center justify-between gap-3 py-3 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandLogo size="sm" />
-            <span className="h-7 w-px bg-emerald-900/15" />
-            <p className="font-display text-lg text-emerald-950">Admin Console</p>
+            <span className="hidden h-7 w-px bg-emerald-900/15 sm:block" />
+            <p className="truncate font-display text-sm text-emerald-950 sm:text-lg">Admin Console</p>
           </div>
           <button
             onClick={() => navigate("/store")}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-emerald-900/70 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
           >
             <ArrowLeft className="h-4 w-4" /> Store
           </button>
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1800px] flex-col gap-8 px-5 py-8 lg:flex-row lg:px-10">
+      <div className="container-app flex flex-col gap-5 py-5 sm:py-6 lg:flex-row lg:gap-8 lg:py-8">
         <AdminSidebar sections={SECTIONS} active={activeKey} onSelect={setActiveKey} />
         <main className="min-w-0 flex-1">
           {active.component === "dashboard" ? (

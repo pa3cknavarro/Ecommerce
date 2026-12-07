@@ -198,11 +198,11 @@ export default function EntityManager({ section, userRole }) {
             placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="sm:max-w-sm"
+            className="min-w-0 sm:max-w-sm"
           />
           {!section.readOnly && section.allowCreate !== false && <button
             onClick={openAdd}
-            className="sm:ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-4 py-2.5 text-xs font-medium text-emerald-50 transition hover:bg-emerald-800"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-900 px-4 py-2.5 text-xs font-medium text-emerald-50 transition hover:bg-emerald-800 sm:ml-auto"
           >
             <Plus className="h-4 w-4" /> Add
           </button>}
@@ -215,21 +215,21 @@ export default function EntityManager({ section, userRole }) {
       ) : rows.length === 0 ? (
         <p className="py-10 text-center text-sm text-emerald-900/40">No records yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-emerald-900/10">
-          <table className="w-full text-sm">
+        <div role="region" aria-label={`${title} records`} tabIndex={0} className="overflow-x-auto overscroll-x-contain rounded-2xl bg-white ring-1 ring-emerald-900/10">
+          <table className="w-full min-w-[48rem] text-sm">
             <thead>
               <tr className="border-b border-emerald-900/10 bg-stone-50 text-left text-[11px] uppercase tracking-widest text-emerald-900/50">
                 {columns.map((c) => (
-                  <th key={c.key} className="px-4 py-3 font-medium">{c.label}</th>
+                  <th key={c.key} className="whitespace-nowrap px-4 py-3 font-medium">{c.label}</th>
                 ))}
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((row) => (
                 <tr key={rowKey(row)} className="border-b border-emerald-900/5 last:border-0">
                   {columns.map((c) => (
-                    <td key={c.key} className="px-4 py-3 text-emerald-950">
+                    <td key={c.key} className="whitespace-nowrap px-4 py-3 text-emerald-950">
                       {c.render ? c.render(row[c.key]) : (String(row[c.key] ?? "—"))}
                     </td>
                   ))}
@@ -237,14 +237,14 @@ export default function EntityManager({ section, userRole }) {
                     {!section.readOnly && (section.allowUpdate !== false || canDelete) && <div className="flex justify-end gap-2">
                       {section.allowUpdate !== false && <button
                         onClick={() => openEdit(row)}
-                        className="rounded-full p-2 text-emerald-900/60 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
+                        className="min-h-10 min-w-10 rounded-full p-2 text-emerald-900/60 ring-1 ring-emerald-900/15 transition hover:bg-emerald-900/5"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>}
                       {canDelete && section.allowDelete !== false && (
                         <button
                           onClick={() => remove(row)}
-                          className="rounded-full p-2 text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
+                          className="min-h-10 min-w-10 rounded-full p-2 text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

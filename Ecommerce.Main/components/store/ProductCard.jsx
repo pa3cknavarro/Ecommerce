@@ -19,23 +19,23 @@ export default function ProductCard({ product, onAdd, added }) {
           {product.category?.categoryName ?? "Catalog"}
         </span>
       </div>
-      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
-        <h3 className="font-heading text-xs leading-snug text-emerald-950 line-clamp-1 sm:text-sm">{product.productName}</h3>
-        <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-emerald-900/55 sm:mt-1 sm:text-xs">{product.productDescription}</p>
-        <div className="mt-2 flex items-end justify-between gap-1.5 sm:mt-2.5 sm:gap-2">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <h3 className="line-clamp-2 min-h-[2.5em] font-heading text-sm leading-snug text-emerald-950 sm:text-base">{product.productName}</h3>
+        <p className="mt-1 line-clamp-2 text-xs leading-snug text-emerald-900/65 sm:text-sm">{product.productDescription}</p>
+        <div className="mt-3 flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-display text-sm leading-none text-emerald-950 sm:text-base">
+            <p className="break-words font-display text-sm leading-tight text-emerald-950 sm:text-base">
               {price == null ? "Price unavailable" : `₱${price.toLocaleString()}`}
             </p>
             {product.defaultPrice?.unit && (
-              <p className="mt-0.5 truncate text-[9px] uppercase tracking-widest text-emerald-900/40 sm:text-[10px]">per {product.defaultPrice.unit}</p>
+              <p className="mt-0.5 truncate text-[10px] uppercase tracking-widest text-emerald-900/50 sm:text-xs">per {product.defaultPrice.unit}</p>
             )}
           </div>
           <button
             type="button"
             disabled={!product.inStock || price == null}
             onClick={() => onAdd(product)}
-            className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-900 px-2.5 py-1.5 text-[10px] font-medium tracking-wide text-emerald-50 transition-all duration-300 hover:bg-emerald-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 sm:gap-1.5 sm:px-3 sm:text-[11px]"
+            className="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full bg-emerald-900 px-2.5 py-1.5 text-[11px] font-medium leading-tight tracking-wide text-emerald-50 transition-all duration-300 hover:bg-emerald-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             {added ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
             {!product.inStock ? "Out of stock" : added ? "Added" : "Add"}
