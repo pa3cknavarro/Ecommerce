@@ -304,6 +304,16 @@ export const ecommerceApi = {
     request<PaginatedResponse<Order>>(`${API_BASE_URL}/orders?page=1&pageSize=${pageSize}`),
   getOrder: (orderId: string) => request<Order>(`${API_BASE_URL}/orders/${orderId}`),
   admin: {
+    getProductForEdit: (productId: string) =>
+      request<Record<string, unknown>>(`${API_BASE_URL}/products/${productId}/manage`),
+    saveProduct: (productId: string | null, payload: Record<string, unknown>) =>
+      request<Record<string, unknown>>(
+        productId ? `${API_BASE_URL}/products/${productId}` : `${API_BASE_URL}/products`,
+        {
+          method: productId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload),
+        },
+      ),
     list: async (entity: string, pageSize = 100) => {
       const { route } = getAdminEntityConfig(entity);
       const batchSize = Math.min(Math.max(pageSize, 1), 100);
