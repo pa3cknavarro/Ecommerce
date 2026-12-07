@@ -38,10 +38,10 @@ export default function AppBanner() {
   return (
     <>
       <div className="relative z-40 bg-emerald-950 text-emerald-50">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-2.5 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-1.5 lg:px-10">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50/10">
-              <Leaf className="h-3.5 w-3.5" />
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50/10">
+              <Leaf className="h-3 w-3" />
             </div>
             <p className="truncate text-[11px] tracking-wide text-emerald-50/90 sm:text-xs">
               Get the CVAEC app for a faster, offline-ready shopping experience.
@@ -50,14 +50,14 @@ export default function AppBanner() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleInstall}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-950 transition hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-950 transition hover:bg-white"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3 w-3" />
               Install
             </button>
             <button
               onClick={handleDismiss}
-              className="rounded-full p-1.5 text-emerald-50/70 transition hover:bg-emerald-50/10 hover:text-emerald-50"
+              className="rounded-full p-1 text-emerald-50/70 transition hover:bg-emerald-50/10 hover:text-emerald-50"
               aria-label="Dismiss"
             >
               <X className="h-3.5 w-3.5" />

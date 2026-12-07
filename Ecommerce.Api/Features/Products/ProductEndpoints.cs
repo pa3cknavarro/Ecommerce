@@ -5,6 +5,8 @@ using Carter;
 using Ecommerce.Api.Common;
 using Ecommerce.Api.Data;
 using Ecommerce.Api.Models;
+using Ecommerce.Api.Models.Enumerations;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 public class ProductEndpoints : ICarterModule
@@ -47,6 +49,112 @@ public class ProductEndpoints : ICarterModule
                 Items = items, TotalCount = total, Page = page, PageSize = pageSize
             });
         }).AllowAnonymous();
+
+        group.MapGet("/best-sellers", async ([AsParameters] PaginationParams query, Guid? categoryId, Guid? provinceId, AppDbContext db) =>
+        {
+            var pageSize = Math.Clamp(query.PageSize, 1, 100);
+            var page = Math.Max(query.Page, 1);
+            var sales = db.OrderDetails.AsNoTracking()
+                .Where(detail => detail.Order.OrderStatus != OrderStatus.Cancelled)
+                .GroupBy(detail => detail.ProductId)
+                .Select(items => new { ProductId = items.Key, QuantitySold = items.Sum(detail => detail.Quantity) });
+            var source =
+                from product in db.Products.AsNoTracking()
+                join sale in sales on product.ProductId equals sale.ProductId
+                select new { Product = product, sale.QuantitySold };
+            if (categoryId.HasValue) source = source.Where(item => item.Product.CategoryId == categoryId.Value);
+            if (provinceId.HasValue)
+                source = source.Where(item => item.Product.AreasAvailable.Any(area =>
+                    area.ProvinceId == provinceId.Value && area.IsAvailable));
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLower();
+                source = source.Where(item => item.Product.ProductName.ToLower().Contains(term));
+            }
+
+            var total = await source.CountAsync();
+            var items = await source
+                .OrderByDescending(item => item.QuantitySold)
+                .ThenBy(item => item.Product.ProductName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(item => new ProductResponse
+                {
+                    ProductId = item.Product.ProductId,
+                    ProductName = item.Product.ProductName,
+                    ProductDescription = item.Product.ProductDescription,
+                    CategoryId = item.Product.CategoryId,
+                    ProductImageUrl = item.Product.ProductImageUrl,
+                    InStock = item.Product.InStock,
+                    DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
+                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .FirstOrDefault()
+                }).ToListAsync();
+            return Results.Ok(new PaginatedResponse<ProductResponse>
+            {
+                Items = items, TotalCount = total, Page = page, PageSize = pageSize
+            });
+        }).AllowAnonymous();
+
+        var customerGroup = app.NewVersionedApi()
+            .MapGroup("/api/v{version:apiVersion}/products")
+            .HasApiVersion(1.0)
+            .WithTags("Products")
+            .RequireAuthorization();
+
+        customerGroup.MapGet("/recently-bought", async ([AsParameters] PaginationParams query, Guid? categoryId, Guid? provinceId, AppDbContext db, ClaimsPrincipal principal) =>
+        {
+            if (!Guid.TryParse(principal.FindFirstValue("customerId"), out var customerId))
+                return Results.Forbid();
+
+            var pageSize = Math.Clamp(query.PageSize, 1, 100);
+            var page = Math.Max(query.Page, 1);
+            var purchases = db.OrderDetails.AsNoTracking()
+                .Where(detail => detail.Order.CustomerId == customerId &&
+                    detail.Order.OrderStatus != OrderStatus.Cancelled)
+                .GroupBy(detail => detail.ProductId)
+                .Select(items => new
+                {
+                    ProductId = items.Key,
+                    LastPurchased = items.Max(detail => detail.Order.OrderDate)
+                });
+            var source =
+                from product in db.Products.AsNoTracking()
+                join purchase in purchases on product.ProductId equals purchase.ProductId
+                select new { Product = product, purchase.LastPurchased };
+            if (categoryId.HasValue) source = source.Where(item => item.Product.CategoryId == categoryId.Value);
+            if (provinceId.HasValue)
+                source = source.Where(item => item.Product.AreasAvailable.Any(area =>
+                    area.ProvinceId == provinceId.Value && area.IsAvailable));
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLower();
+                source = source.Where(item => item.Product.ProductName.ToLower().Contains(term));
+            }
+
+            var total = await source.CountAsync();
+            var items = await source
+                .OrderByDescending(item => item.LastPurchased)
+                .ThenBy(item => item.Product.ProductName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(item => new ProductResponse
+                {
+                    ProductId = item.Product.ProductId,
+                    ProductName = item.Product.ProductName,
+                    ProductDescription = item.Product.ProductDescription,
+                    CategoryId = item.Product.CategoryId,
+                    ProductImageUrl = item.Product.ProductImageUrl,
+                    InStock = item.Product.InStock,
+                    DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
+                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .FirstOrDefault()
+                }).ToListAsync();
+            return Results.Ok(new PaginatedResponse<ProductResponse>
+            {
+                Items = items, TotalCount = total, Page = page, PageSize = pageSize
+            });
+        });
 
         group.MapPost("/", async (CreateProductRequest req, AppDbContext db, HttpContext http) =>
         {
