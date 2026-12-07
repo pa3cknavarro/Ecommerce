@@ -12,6 +12,10 @@ Repository: [pa3cknavarro/Ecommerce](https://github.com/pa3cknavarro/Ecommerce)
 | `Ecommerce.Main` | React and TypeScript storefront/admin UI |
 | `Ecommerce.sln` | Visual Studio solution containing both projects |
 
+## Storefront and admin UI
+
+The Store hero rotates through distinct product images returned by the existing product API and is 25% shorter than its former responsive height. Admin Customers and Products listings show Customer Class and Category names while retaining their IDs for CRUD operations. See [`UI_IMPROVEMENTS_REPORT.md`](UI_IMPROVEMENTS_REPORT.md) for implementation and verification details.
+
 ## Prerequisites
 
 - .NET 11 SDK

@@ -27,6 +27,7 @@ public sealed record CustomerAdminResponse(
     Guid CustomerId,
     string CompanyName,
     Guid CustomerClassId,
+    string ClassName,
     string ContactPerson,
     string EmailAddress,
     string ContactNumber,
@@ -121,6 +122,7 @@ public class CustomerEndpoints : ICarterModule
                 c.CustomerId,
                 c.CompanyName,
                 c.CustomerClassId,
+                c.CustomerClass.ClassName,
                 c.ContactPerson,
                 c.EmailAddress,
                 c.ContactNumber,
@@ -173,7 +175,9 @@ public class CustomerEndpoints : ICarterModule
 
     private static async Task<IResult> GetByIdAsync(Guid customerId, AppDbContext db, HttpContext http)
     {
-        var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerId == customerId);
+        var customer = await db.Customers.AsNoTracking()
+            .Include(c => c.CustomerClass)
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
         return customer is null
             ? Results.NotFound(new ErrorEnvelope
             {
@@ -191,7 +195,9 @@ public class CustomerEndpoints : ICarterModule
         AppDbContext db,
         HttpContext http)
     {
-        var customer = await db.Customers.FirstOrDefaultAsync(c => c.CustomerId == customerId);
+        var customer = await db.Customers
+            .Include(c => c.CustomerClass)
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
         if (customer is null) return Results.NotFound();
         if (string.IsNullOrWhiteSpace(request.CompanyName))
             return Results.BadRequest(new ErrorEnvelope
@@ -201,8 +207,13 @@ public class CustomerEndpoints : ICarterModule
                 Title = "Validation Error",
                 Detail = "CompanyName is required."
             });
-        if (!await db.CustomerClasses.AnyAsync(c => c.CustomerClassId == request.CustomerClassId))
-            return Results.BadRequest(new { message = "CustomerClassId must identify an existing class." });
+        if (customer.CustomerClassId != request.CustomerClassId)
+        {
+            var customerClass = await db.CustomerClasses.FindAsync(request.CustomerClassId);
+            if (customerClass is null)
+                return Results.BadRequest(new { message = "CustomerClassId must identify an existing class." });
+            customer.CustomerClass = customerClass;
+        }
 
         customer.CompanyName = request.CompanyName.Trim();
         customer.CustomerClassId = request.CustomerClassId;
@@ -246,6 +257,7 @@ public class CustomerEndpoints : ICarterModule
         customer.CustomerId,
         customer.CompanyName,
         customer.CustomerClassId,
+        customer.CustomerClass?.ClassName ?? string.Empty,
         customer.ContactPerson,
         customer.EmailAddress,
         customer.ContactNumber,

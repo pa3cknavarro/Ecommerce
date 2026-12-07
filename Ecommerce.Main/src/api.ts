@@ -30,6 +30,8 @@ export interface Product {
   productDescription: string;
   // Associates the product with its category.
   categoryId: string;
+  // Provides the category display name.
+  categoryName?: string | null;
   category?: Category | null;
   productImageUrl?: string | null;
   // Indicates whether the API allows the product to be added.
