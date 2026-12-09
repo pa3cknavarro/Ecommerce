@@ -10,8 +10,8 @@ describe('CartPanel totals', () => {
       product: {
         productId: 'product-1',
         productName: 'Layer Feed',
-        defaultPrice: { price: 150, unit: 'bag' },
       },
+      unitPrice: { unitPriceId: 'price-1', uomId: 'unit-1', price: 150, unit: 'bag' },
       quantity: 2,
     }]
 

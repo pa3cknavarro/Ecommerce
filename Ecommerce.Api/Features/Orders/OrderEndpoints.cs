@@ -44,7 +44,8 @@ public sealed record CreateOrderLineRequest(
     decimal UnitPrice,
     decimal ItemFreight,
     decimal DiscountAmount,
-    string? Comment);
+    string? Comment,
+    Guid? UnitPriceId = null);
 
 public sealed record UpdateOrderStatusRequest(string OrderStatus);
 
@@ -156,7 +157,10 @@ public class OrderEndpoints : ICarterModule
                 if (!product.InStock)
                     return Results.BadRequest(new { message = "A product in this order is out of stock." });
                 var price = await db.UnitPrices
-                    .Where(item => item.ProductId == line.ProductId && item.UomId == line.UomId)
+                    .Where(item => item.ProductId == line.ProductId &&
+                        (line.UnitPriceId.HasValue
+                            ? item.UnitPriceId == line.UnitPriceId.Value && item.UomId == line.UomId
+                            : item.UomId == line.UomId))
                     .Select(item => (decimal?)item.Price)
                     .FirstOrDefaultAsync();
                 if (!price.HasValue)

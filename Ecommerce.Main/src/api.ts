@@ -20,6 +20,18 @@ export interface Category {
   categoryName: string;
 }
 
+export interface ProductUnitPrice {
+  unitPriceId: string;
+  uomId: string;
+  unit: string;
+  price: number;
+}
+
+export interface ProductAvailability {
+  provinceId: string;
+  isAvailable: boolean;
+}
+
 // Models the product fields consumed by the storefront.
 export interface Product {
   // Uniquely identifies the product.
@@ -36,7 +48,9 @@ export interface Product {
   productImageUrl?: string | null;
   // Indicates whether the API allows the product to be added.
   inStock: boolean;
-  defaultPrice?: { uomId: string; unit: string; price: number } | null;
+  defaultPrice?: ProductUnitPrice | null;
+  unitPrices?: ProductUnitPrice[] | null;
+  areasAvailable?: ProductAvailability[] | null;
 }
 
 // Models a province returned by the location API.
@@ -370,6 +384,8 @@ export const ecommerceApi = {
     // Sends the versioned product request and forwards cancellation.
     return request<PaginatedResponse<Product>>(`${API_BASE_URL}/products?${params}`, { signal });
   },
+  getProductDetails: (productId: string) =>
+    request<Product>(`${API_BASE_URL}/products/${encodeURIComponent(productId)}`),
   getBestSellers: (search = '', categoryId?: string, page = 1, signal?: AbortSignal, provinceId?: string) => {
     const params = new URLSearchParams({ page: String(page), pageSize: '12' });
     if (search) params.set('search', search);

@@ -50,6 +50,7 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/store" element={<RequireAuth><EcommerceApiStore /></RequireAuth>} />
+      <Route path="/products/:productId" element={<RequireAuth><EcommerceApiStore /></RequireAuth>} />
       <Route path="/api-store" element={<Navigate to="/store" replace />} />
       <Route path="/orders/:id" element={<RequireAuth><OrderDetail /></RequireAuth>} />
       <Route path="/admin" element={<RequireAuth adminOnly><Admin /></RequireAuth>} />

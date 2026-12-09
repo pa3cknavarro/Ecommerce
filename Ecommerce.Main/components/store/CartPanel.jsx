@@ -3,6 +3,9 @@ import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Image } from "@/components/ui/image";
 
+const formatPeso = (cents) =>
+  `₱${(cents / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+
 export default function CartPanel({
   open,
   onOpenChange,
@@ -14,11 +17,11 @@ export default function CartPanel({
   isCheckingOut = false,
   error,
 }) {
-  const subtotal = items.reduce(
-    (sum, item) => sum + (item.product.defaultPrice?.price ?? 0) * item.quantity,
+  const subtotalCents = items.reduce(
+    (sum, item) => sum + Math.round((item.unitPrice?.price ?? 0) * 100) * item.quantity,
     0,
   );
-  const grandTotal = subtotal + shippingCost;
+  const grandTotalCents = subtotalCents + Math.round(shippingCost * 100);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -39,11 +42,12 @@ export default function CartPanel({
           <div className="-mx-2 flex-1 space-y-3 overflow-y-auto px-2 py-4">
             {items.map((item) => {
               const product = item.product;
-              const price = product.defaultPrice?.price;
+              const selectedPrice = item.unitPrice;
+              const price = selectedPrice?.price;
 
               return (
                 <article
-                  key={product.productId}
+                  key={`${product.productId}:${selectedPrice?.unitPriceId || selectedPrice?.uomId || "unpriced"}`}
                   className="flex gap-4 rounded-xl bg-white p-3 ring-1 ring-emerald-900/10"
                 >
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-stone-100">
@@ -57,14 +61,19 @@ export default function CartPanel({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-emerald-950">{product.productName}</p>
-                    {product.defaultPrice?.unit && (
+                    {selectedPrice?.unit && (
                       <p className="text-[11px] uppercase tracking-widest text-emerald-900/40">
-                        per {product.defaultPrice.unit}
+                        per {selectedPrice.unit}
                       </p>
                     )}
                     <p className="text-sm text-emerald-900/60">
-                      {price == null ? "Price unavailable" : `₱${price.toLocaleString()}`}
+                      {price == null ? "Price unavailable" : formatPeso(Math.round(price * 100))}
                     </p>
+                    {price != null && (
+                      <p className="mt-1 text-xs font-medium text-emerald-950">
+                        Line total: {formatPeso(Math.round(price * 100) * item.quantity)}
+                      </p>
+                    )}
                     <div className="mt-2 flex items-center gap-3">
                       <button
                         type="button"
@@ -104,18 +113,18 @@ export default function CartPanel({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-emerald-900/60">Subtotal</span>
-              <span className="font-display text-xl text-emerald-950">₱{subtotal.toLocaleString()}</span>
+              <span className="font-display text-xl text-emerald-950">{formatPeso(subtotalCents)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-emerald-900/60">Shipping Cost</span>
-              <span className="text-sm text-emerald-950">₱{shippingCost.toLocaleString()}</span>
+              <span className="text-sm text-emerald-950">{formatPeso(Math.round(shippingCost * 100))}</span>
             </div>
           </div>
           <div className="border-t border-emerald-900/10 pt-4">
             <div className="flex items-center justify-between">
               <span className="font-medium text-emerald-950">Grand Total</span>
               <span className="font-display text-xl font-semibold text-emerald-950">
-                ₱{grandTotal.toLocaleString()}
+                {formatPeso(grandTotalCents)}
               </span>
             </div>
           </div>
