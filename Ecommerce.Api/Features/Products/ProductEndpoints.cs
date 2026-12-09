@@ -42,7 +42,7 @@ public class ProductEndpoints : ICarterModule
                     CategoryName = p.Category.CategoryName ?? string.Empty,
                     ProductImageUrl = p.ProductImageUrl, InStock = p.InStock,
                     DefaultPrice = p.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
-                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .Select(price => new ProductPriceResponse(price.UnitPriceId, price.UomId, price.UnitOfMeasure.Uom, price.Price))
                         .FirstOrDefault()
                 }).ToListAsync();
             return Results.Ok(new PaginatedResponse<ProductResponse>
@@ -89,7 +89,7 @@ public class ProductEndpoints : ICarterModule
                     ProductImageUrl = item.Product.ProductImageUrl,
                     InStock = item.Product.InStock,
                     DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
-                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .Select(price => new ProductPriceResponse(price.UnitPriceId, price.UomId, price.UnitOfMeasure.Uom, price.Price))
                         .FirstOrDefault()
                 }).ToListAsync();
             return Results.Ok(new PaginatedResponse<ProductResponse>
@@ -150,7 +150,7 @@ public class ProductEndpoints : ICarterModule
                     ProductImageUrl = item.Product.ProductImageUrl,
                     InStock = item.Product.InStock,
                     DefaultPrice = item.Product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
-                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .Select(price => new ProductPriceResponse(price.UnitPriceId, price.UomId, price.UnitOfMeasure.Uom, price.Price))
                         .FirstOrDefault()
                 }).ToListAsync();
             return Results.Ok(new PaginatedResponse<ProductResponse>
@@ -203,7 +203,7 @@ public class ProductEndpoints : ICarterModule
                 .Where(product => product.ProductId == productId)
                 .Where(product => !provinceId.HasValue || product.AreasAvailable.Any(area =>
                     area.ProvinceId == provinceId.Value && area.IsAvailable))
-                .Select(product => new ProductResponse
+                .Select(product => new ProductDetailResponse
                 {
                     ProductId = product.ProductId,
                     ProductName = product.ProductName,
@@ -213,8 +213,16 @@ public class ProductEndpoints : ICarterModule
                     ProductImageUrl = product.ProductImageUrl,
                     InStock = product.InStock,
                     DefaultPrice = product.UnitPrices.OrderBy(price => price.UnitOfMeasure.Uom)
-                        .Select(price => new ProductPriceResponse(price.UomId, price.UnitOfMeasure.Uom, price.Price))
-                        .FirstOrDefault()
+                        .Select(price => new ProductPriceResponse(price.UnitPriceId, price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .FirstOrDefault(),
+                    UnitPrices = product.UnitPrices
+                        .OrderBy(price => price.UnitOfMeasure.Uom)
+                        .Select(price => new ProductPriceResponse(
+                            price.UnitPriceId, price.UomId, price.UnitOfMeasure.Uom, price.Price))
+                        .ToList(),
+                    AreasAvailable = product.AreasAvailable
+                        .Select(area => new ProductAvailabilityResponse(area.ProvinceId, area.IsAvailable))
+                        .ToList()
                 })
                 .FirstOrDefaultAsync();
             if (p is null)
@@ -223,14 +231,7 @@ public class ProductEndpoints : ICarterModule
                     TraceId = http.TraceIdentifier, Status = 404, Title = "Not Found",
                     Detail = "Product not found."
                 });
-            return Results.Ok(new ProductResponse
-            {
-                ProductId = p.ProductId, ProductName = p.ProductName,
-                ProductDescription = p.ProductDescription, CategoryId = p.CategoryId,
-                CategoryName = p.CategoryName,
-                ProductImageUrl = p.ProductImageUrl, InStock = p.InStock,
-                DefaultPrice = p.DefaultPrice
-            });
+            return Results.Ok(p);
         }).AllowAnonymous();
 
         group.MapDelete("/{productId:guid}", async (Guid productId, AppDbContext db, HttpContext http) =>

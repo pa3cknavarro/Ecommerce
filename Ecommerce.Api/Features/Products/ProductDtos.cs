@@ -15,7 +15,14 @@ public class ProductResponse
     public List<HateoasLink> Links { get; set; } = new();
 }
 
-public sealed record ProductPriceResponse(Guid UomId, string Unit, decimal Price);
+public sealed class ProductDetailResponse : ProductResponse
+{
+    public List<ProductPriceResponse> UnitPrices { get; set; } = [];
+    public List<ProductAvailabilityResponse> AreasAvailable { get; set; } = [];
+}
+
+public sealed record ProductPriceResponse(Guid UnitPriceId, Guid UomId, string Unit, decimal Price);
+public sealed record ProductAvailabilityResponse(Guid ProvinceId, bool IsAvailable);
 
 public class CreateProductRequest
 {

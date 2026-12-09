@@ -1,7 +1,8 @@
-import type { Product } from '../../src/api'
+import type { Product, ProductUnitPrice } from '../../src/api'
 
 interface CartPanelItem {
   product: Product
+  unitPrice: ProductUnitPrice | null
   quantity: number
 }
 

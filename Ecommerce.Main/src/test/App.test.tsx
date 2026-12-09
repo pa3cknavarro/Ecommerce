@@ -1,8 +1,8 @@
 // Supplies React Testing Library helpers for mounting and querying the app.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 // Supplies React Query's provider for isolated server-state tests.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 // Imports Vitest test primitives and module mocking.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 // Imports the app component for the frontend smoke test.
@@ -48,14 +48,17 @@ beforeEach(() => {
 })
 
 // Creates a query client isolated to one test render.
-function renderApp() {
+function renderApp(initialPath = '/store') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialPath]}>
       <QueryClientProvider client={queryClient}>
-        <App />
+        <Routes>
+          <Route path="/store" element={<App />} />
+          <Route path="/products/:productId" element={<App />} />
+        </Routes>
       </QueryClientProvider>
     </MemoryRouter>,
   )
@@ -89,6 +92,7 @@ describe('Ecommerce Main', () => {
       // Reports one available page.
       totalPages: 1,
     })
+
     vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
       items: [{
         categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
@@ -115,6 +119,171 @@ describe('Ecommerce Main', () => {
     expect(screen.getByRole('button', { name: /Recently bought/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open cart, 0 items' }))
     expect(screen.getByText('Your cart is empty')).toBeInTheDocument()
+  })
+
+  it('opens the same product detail from the card and its Add button', async () => {
+    const productId = '10000000-0000-0000-0000-000000000001'
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [{
+        productId,
+        productName: 'Layer Feed',
+        productDescription: 'Complete feed',
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        inStock: true,
+        defaultPrice: { unitPriceId: '11111111-1111-1111-1111-111111111111', uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', unit: 'Bag', price: 180 },
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 12,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    const getProductDetails = vi.spyOn(apiModule.ecommerceApi, 'getProductDetails').mockResolvedValue({
+      productId,
+      productName: 'Layer Feed',
+      productDescription: 'Complete feed',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      categoryName: 'Animal Feeds',
+      inStock: true,
+      unitPrices: [{
+        unitPriceId: '11111111-1111-1111-1111-111111111111',
+        uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        unit: 'Bag',
+        price: 180,
+      }],
+      areasAvailable: [],
+    })
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    expect(await screen.findByRole('heading', { name: 'Layer Feed' })).toBeInTheDocument()
+    expect(getProductDetails).toHaveBeenCalledWith(productId)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close product details' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'View Layer Feed details' }))
+    expect(await screen.findByRole('heading', { name: 'Layer Feed' })).toBeInTheDocument()
+    expect(getProductDetails).toHaveBeenCalledWith(productId)
+  })
+
+  it('loads the product detail directly by URL', async () => {
+    const productId = '10000000-0000-0000-0000-000000000001'
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 12,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    const getProductDetails = vi.spyOn(apiModule.ecommerceApi, 'getProductDetails').mockResolvedValue({
+      productId,
+      productName: 'Direct Product',
+      productDescription: '',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      inStock: true,
+      unitPrices: [],
+      areasAvailable: [],
+    })
+
+    renderApp(`/products/${productId}`)
+
+    expect(await screen.findByRole('heading', { name: 'Direct Product' })).toBeInTheDocument()
+    expect(getProductDetails).toHaveBeenCalledWith(productId)
+    expect(screen.getByText('No purchase units are currently available.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeDisabled()
+  })
+
+  it('keeps the selected unit and quantity in the cart and submits its unit-price ID', async () => {
+    const productId = '10000000-0000-0000-0000-000000000001'
+    const unitPriceId = '22222222-2222-2222-2222-222222222222'
+    const uomId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [{
+        productId,
+        productName: 'Layer Feed',
+        productDescription: 'Complete feed',
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        inStock: true,
+        defaultPrice: {
+          unitPriceId: '11111111-1111-1111-1111-111111111111',
+          uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          unit: 'Bag',
+          price: 180,
+        },
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 12,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getProductDetails').mockResolvedValue({
+      productId,
+      productName: 'Layer Feed',
+      productDescription: 'Complete feed',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      inStock: true,
+      unitPrices: [
+        {
+          unitPriceId: '11111111-1111-1111-1111-111111111111',
+          uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          unit: 'Bag',
+          price: 180,
+        },
+        { unitPriceId, uomId, unit: 'Box', price: 1000 },
+      ],
+      areasAvailable: [],
+    })
+    const createOrder = vi.spyOn(apiModule.ecommerceApi, 'createOrder').mockResolvedValue({})
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Box/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }))
+    expect(await screen.findByText('2 Box of Layer Feed added to your cart.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Bag/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }))
+    expect(await screen.findByText('1 Bag of Layer Feed added to your cart.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 3 items' }))
+
+    expect(screen.getByText('per Box')).toBeInTheDocument()
+    expect(screen.getByText('per Bag')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }))
+
+    await waitFor(() => expect(createOrder).toHaveBeenCalledTimes(1))
+    expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      orderDetail: expect.arrayContaining([
+        expect.objectContaining({ productId, unitPriceId, uomId, quantity: 2, unitPrice: 1000 }),
+        expect.objectContaining({
+          productId,
+          unitPriceId: '11111111-1111-1111-1111-111111111111',
+          uomId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          quantity: 1,
+          unitPrice: 180,
+        }),
+      ]),
+    }))
   })
 
   it('orders the header actions and keeps sign out outside the customer menu', async () => {

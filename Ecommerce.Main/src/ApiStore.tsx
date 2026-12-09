@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Clock3, LayoutGrid, LogOut, ShoppingCart, Sprout, TrendingUp } from 'lucide-react'
 // Imports structured API errors and typed product models from the centralized client.
-import { Category, EcommerceApiError, Product, ecommerceApi } from './api'
+import { Category, EcommerceApiError, Product, ProductUnitPrice, ecommerceApi } from './api'
 import { useAuth } from './lib/AuthContext'
 import CustomerMenu from '../components/store/CustomerMenu'
 import NotificationBell from '../components/store/NotificationBell'
@@ -14,16 +14,19 @@ import BrandLogo from '../components/BrandLogo'
 import AppBanner from '../components/store/AppBanner'
 import CartPanel from '../components/store/CartPanel'
 import PromoBanner from '../components/store/PromoBanner'
+import ProductDetail from '../components/store/ProductDetail'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
 // Represents one browser cart row and its associated API product contract.
 interface CartItem {
-  // Keeps the product response needed for display and identity.
   product: Product
-  // Keeps the quantity that will be submitted with the order.
+  unitPrice: ProductUnitPrice | null
   quantity: number
 }
+
+const cartUnitPriceKey = (unitPrice: ProductUnitPrice | null) =>
+  unitPrice?.unitPriceId || unitPrice?.uomId || ''
 
 // Validates the complete order payload before it crosses the network boundary.
 const orderSchema = z.object({
@@ -46,6 +49,8 @@ const orderSchema = z.object({
     productId: z.string().uuid(),
     // Requires each unit-of-measure identifier to be a UUID.
     uomId: z.string().uuid(),
+    // Requires the selected product-specific unit price identifier to be a UUID.
+    unitPriceId: z.string().uuid().optional(),
     // Requires positive quantity because an order line cannot be empty or negative.
     quantity: z.number().positive(),
     // Requires a nonnegative unit price.
@@ -62,6 +67,9 @@ const orderSchema = z.object({
 // Defines the API-backed storefront component and its feature interactions.
 export default function App() {
   const { user, logout } = useAuth()
+  const { productId } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [cartOpen, setCartOpen] = useState(false)
   // Tracks the product search field value.
   const [search, setSearch] = useState('')
@@ -122,7 +130,13 @@ export default function App() {
     if (!user?.id) return
     try {
       const saved = localStorage.getItem(`ecommerce-cart:${user.id}`)
-      setCart(saved ? JSON.parse(saved) : [])
+      const savedItems = saved ? JSON.parse(saved) : []
+      setCart(Array.isArray(savedItems)
+        ? savedItems.map(item => ({
+          ...item,
+          unitPrice: item.unitPrice ?? item.product?.defaultPrice ?? null,
+        }))
+        : [])
     } catch {
       setCart([])
     }
@@ -144,38 +158,42 @@ export default function App() {
       ? recentlyBoughtQuery
       : productsQuery
 
-  // Adds a product to the cart or increments an existing cart line.
-  function addToCart(product: Product) {
-    // Updates cart state immutably for React rendering.
-    setCart(current => {
-      // Finds an existing row for this product.
-      const existing = current.find(item => item.product.productId === product.productId)
-      // Increments that row instead of duplicating it.
-      if (existing) {
-        // Maps the matching row to a quantity increment.
-        return current.map(item => item.product.productId === product.productId
-          // Preserves the row and adds one unit.
-          ? { ...item, quantity: item.quantity + 1 }
-          // Leaves unrelated rows unchanged.
-          : item)
-      }
-      // Appends a new quantity-one row for an unseen product.
-      return [...current, { product, quantity: 1 }]
+  function openProduct(product: Product) {
+    navigate(`/products/${encodeURIComponent(product.productId)}`, {
+      state: { from: `${location.pathname}${location.search}` },
     })
   }
 
-  // Changes a cart quantity or removes zero and negative quantities.
-  function updateQuantity(productId: string, quantity: number) {
-    // Removes the line when its quantity is no longer positive.
+  function addToCart(product: Product, unitPrice: ProductUnitPrice, quantity: number) {
+    if (!product.productId || !unitPrice.unitPriceId || !unitPrice.uomId ||
+      !Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new Error('Select a valid product, unit, and quantity.')
+    }
+
+    setCart(current => {
+      const existing = current.find(item =>
+        item.product.productId === product.productId &&
+        cartUnitPriceKey(item.unitPrice) === cartUnitPriceKey(unitPrice))
+      if (existing) {
+        return current.map(item => item.product.productId === product.productId
+          && cartUnitPriceKey(item.unitPrice) === cartUnitPriceKey(unitPrice)
+          ? { ...item, quantity: item.quantity + quantity }
+          : item)
+      }
+      return [...current, { product, unitPrice, quantity }]
+    })
+  }
+
+  function updateQuantity(productId: string, unitPriceId: string, quantity: number) {
     if (quantity <= 0) {
-      // Filters the removed product out of the cart.
-      setCart(current => current.filter(item => item.product.productId !== productId))
-      // Stops quantity updates after removal.
+      setCart(current => current.filter(item =>
+        item.product.productId !== productId || cartUnitPriceKey(item.unitPrice) !== unitPriceId))
       return
     }
-    // Updates only the matching product line.
     setCart(current => current.map(item =>
-      item.product.productId === productId ? { ...item, quantity } : item))
+      item.product.productId === productId && cartUnitPriceKey(item.unitPrice) === unitPriceId
+        ? { ...item, quantity }
+        : item))
   }
 
   // Validates and submits the browser cart as an API order.
@@ -190,8 +208,12 @@ export default function App() {
       setError('This account is not linked to a customer profile and cannot place orders.')
       return
     }
-    if (cart.some(item => !item.product.defaultPrice)) {
+    if (cart.some(item => !item.unitPrice)) {
       setError('A product in your cart does not have a configured price.')
+      return
+    }
+    if (cart.some(item => !item.product.inStock)) {
+      setError('A product in your cart is out of stock.')
       return
     }
     try {
@@ -214,12 +236,13 @@ export default function App() {
         orderDetail: cart.map(item => ({
           // Sends the selected product identifier.
           productId: item.product.productId,
-          // Sends the unit selected by the API's default configured price.
-          uomId: item.product.defaultPrice!.uomId,
+          // Sends the selected unit; the API validates and resolves its price.
+          unitPriceId: item.unitPrice!.unitPriceId,
+          uomId: item.unitPrice!.uomId,
           // Sends the cart quantity.
           quantity: item.quantity,
           // Sends the displayed value; the API recalculates from its price table.
-          unitPrice: item.product.defaultPrice!.price,
+          unitPrice: item.unitPrice!.price,
           // Starts line freight at zero.
           itemFreight: 0,
           // Starts line discount at zero.
@@ -279,7 +302,19 @@ export default function App() {
       {/* Displays successful checkout feedback as status text. */}
       {orderMessage && <p className="success" role="status">{orderMessage}</p>}
 
-      <section className="store-section" id="catalog">
+      <section className="store-section" id={productId ? undefined : 'catalog'}>
+        {productId ? (
+          <ProductDetail
+            key={productId}
+            provinceId={provinceId || undefined}
+            cartReady={cartUserId === user?.id}
+            availabilityLoading={Boolean(user?.customerId && profileQuery.isPending)}
+            availabilityError={Boolean(user?.customerId && profileQuery.isError)}
+            onRetryAvailability={() => profileQuery.refetch()}
+            onAddToCart={addToCart}
+          />
+        ) : (
+          <>
         <div className="mt-6 mb-6 sm:mt-8 sm:mb-8">
           <PromoBanner />
         </div>
@@ -347,8 +382,7 @@ export default function App() {
                       <ProductCard
                         key={product.productId}
                         product={product}
-                        added={cart.some(item => item.product.productId === product.productId)}
-                        onAdd={addToCart}
+                        onAdd={openProduct}
                       />
                     ))}
                   </div>
@@ -356,14 +390,24 @@ export default function App() {
               )}
             </div>
           </div>
+          </>
+        )}
       </section>
 
       <CartPanel
         open={cartOpen}
         onOpenChange={setCartOpen}
         items={cart}
-        onQty={(item, change) => updateQuantity(item.product.productId, item.quantity + change)}
-        onRemove={item => updateQuantity(item.product.productId, 0)}
+        onQty={(item, change) => updateQuantity(
+          item.product.productId,
+          cartUnitPriceKey(item.unitPrice),
+          item.quantity + change,
+        )}
+        onRemove={item => updateQuantity(
+          item.product.productId,
+          cartUnitPriceKey(item.unitPrice),
+          0,
+        )}
         onCheckout={checkout}
         shippingCost={shippingCost}
         isCheckingOut={orderMutation.isPending}
