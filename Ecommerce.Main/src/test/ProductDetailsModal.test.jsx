@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import ProductDetail from '../../components/store/ProductDetail'
+import ProductDetailsModal from '../../components/store/ProductDetailsModal'
 import { ecommerceApi } from '../api'
 
 afterEach(() => {
@@ -53,7 +53,9 @@ function renderDetail({
           <Route
             path="/products/:productId"
             element={
-              <ProductDetail
+              <ProductDetailsModal
+                productId={productId}
+                onClose={vi.fn()}
                 provinceId={provinceId}
                 cartReady={cartReady}
                 onAddToCart={onAddToCart}
@@ -67,7 +69,7 @@ function renderDetail({
   return onAddToCart
 }
 
-describe('ProductDetail', () => {
+describe('ProductDetailsModal', () => {
   it('shows every unit and recalculates total for unit and quantity selections', async () => {
     const addToCart = renderDetail()
 
@@ -135,6 +137,23 @@ describe('ProductDetail', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cart unavailable')
     expect(screen.getByLabelText('Quantity')).toHaveTextContent('2')
     expect(screen.getByRole('button', { name: /Piece/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('prevents duplicate submissions while an add is processing', async () => {
+    let finishAdd
+    const addToCart = vi.fn(() => new Promise((resolve) => {
+      finishAdd = resolve
+    }))
+    renderDetail({ onAddToCart: addToCart })
+
+    await screen.findByRole('heading', { name: 'Garden Trowel' })
+    const addButton = screen.getByRole('button', { name: 'Add to Cart' })
+    fireEvent.click(addButton)
+    fireEvent.click(addButton)
+
+    expect(addToCart).toHaveBeenCalledTimes(1)
+    finishAdd()
+    expect(await screen.findByText('1 Piece of Garden Trowel added to your cart.')).toBeInTheDocument()
   })
 
   it('prevents purchasing an out-of-stock product', async () => {

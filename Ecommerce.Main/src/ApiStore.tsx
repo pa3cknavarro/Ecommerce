@@ -1,5 +1,5 @@
 // Imports React effects and local UI state.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 // Imports TanStack Query hooks to separate server state from UI state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -14,7 +14,7 @@ import BrandLogo from '../components/BrandLogo'
 import AppBanner from '../components/store/AppBanner'
 import CartPanel from '../components/store/CartPanel'
 import PromoBanner from '../components/store/PromoBanner'
-import ProductDetail from '../components/store/ProductDetail'
+import ProductDetailsModal from '../components/store/ProductDetailsModal'
 // Imports Zod so the checkout payload is validated before transmission.
 import { z } from 'zod'
 
@@ -67,9 +67,12 @@ const orderSchema = z.object({
 // Defines the API-backed storefront component and its feature interactions.
 export default function App() {
   const { user, logout } = useAuth()
-  const { productId } = useParams()
+  const { productId: pathProductId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const productId = pathProductId || new URLSearchParams(location.search).get('productId')
+  const productTriggerRef = useRef<HTMLElement | null>(null)
+  const previousProductIdRef = useRef(productId)
   const [cartOpen, setCartOpen] = useState(false)
   // Tracks the product search field value.
   const [search, setSearch] = useState('')
@@ -82,6 +85,14 @@ export default function App() {
   const [cartUserId, setCartUserId] = useState<string | null>(null)
   // Tracks a successful checkout notification.
   const [orderMessage, setOrderMessage] = useState('')
+
+  useEffect(() => {
+    if (previousProductIdRef.current && !productId) {
+      productTriggerRef.current?.focus()
+      productTriggerRef.current = null
+    }
+    previousProductIdRef.current = productId
+  }, [productId])
 
   const profileQuery = useQuery({
     queryKey: ['customer-profile', user?.customerId],
@@ -158,8 +169,13 @@ export default function App() {
       ? recentlyBoughtQuery
       : productsQuery
 
-  function openProduct(product: Product) {
-    navigate(`/products/${encodeURIComponent(product.productId)}`, {
+  function rememberProductTrigger(_product: Product, trigger: HTMLElement) {
+    productTriggerRef.current = trigger
+  }
+
+  function openProduct(product: Product, trigger?: HTMLElement) {
+    if (trigger) productTriggerRef.current = trigger
+    navigate(`/store?productId=${encodeURIComponent(product.productId)}`, {
       state: { from: `${location.pathname}${location.search}` },
     })
   }
@@ -302,19 +318,7 @@ export default function App() {
       {/* Displays successful checkout feedback as status text. */}
       {orderMessage && <p className="success" role="status">{orderMessage}</p>}
 
-      <section className="store-section" id={productId ? undefined : 'catalog'}>
-        {productId ? (
-          <ProductDetail
-            key={productId}
-            provinceId={provinceId || undefined}
-            cartReady={cartUserId === user?.id}
-            availabilityLoading={Boolean(user?.customerId && profileQuery.isPending)}
-            availabilityError={Boolean(user?.customerId && profileQuery.isError)}
-            onRetryAvailability={() => profileQuery.refetch()}
-            onAddToCart={addToCart}
-          />
-        ) : (
-          <>
+      <section className="store-section" id="catalog">
         <div className="mt-6 mb-6 sm:mt-8 sm:mb-8">
           <PromoBanner />
         </div>
@@ -383,6 +387,7 @@ export default function App() {
                         key={product.productId}
                         product={product}
                         onAdd={openProduct}
+                        onOpen={rememberProductTrigger}
                       />
                     ))}
                   </div>
@@ -390,9 +395,24 @@ export default function App() {
               )}
             </div>
           </div>
-          </>
-        )}
       </section>
+
+      {productId && (
+        <ProductDetailsModal
+          key={productId}
+          productId={productId}
+          onClose={() => {
+            if (location.state?.from) navigate(-1)
+            else navigate('/store', { replace: true })
+          }}
+          provinceId={provinceId || undefined}
+          cartReady={cartUserId === user?.id}
+          availabilityLoading={Boolean(user?.customerId && profileQuery.isPending)}
+          availabilityError={Boolean(user?.customerId && profileQuery.isError)}
+          onRetryAvailability={() => profileQuery.refetch()}
+          onAddToCart={addToCart}
+        />
+      )}
 
       <CartPanel
         open={cartOpen}

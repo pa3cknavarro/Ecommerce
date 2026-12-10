@@ -1,6 +1,8 @@
 import type { Product, ProductUnitPrice } from '../../src/api'
 
-interface ProductDetailProps {
+interface ProductDetailsModalProps {
+  productId: string
+  onClose: () => void
   provinceId?: string
   cartReady: boolean
   availabilityLoading?: boolean
@@ -9,4 +11,4 @@ interface ProductDetailProps {
   onAddToCart: (product: Product, unitPrice: ProductUnitPrice, quantity: number) => void
 }
 
-export default function ProductDetail(props: ProductDetailProps): JSX.Element
+export default function ProductDetailsModal(props: ProductDetailsModalProps): JSX.Element
