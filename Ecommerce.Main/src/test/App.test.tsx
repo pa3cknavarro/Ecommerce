@@ -121,7 +121,7 @@ describe('Ecommerce Main', () => {
     expect(screen.getByText('Your cart is empty')).toBeInTheDocument()
   })
 
-  it('opens the same product detail from the card and its Add button', async () => {
+  it('opens the same product details modal from the card and its Add button', async () => {
     const productId = '10000000-0000-0000-0000-000000000001'
     vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
       items: [{
@@ -159,19 +159,74 @@ describe('Ecommerce Main', () => {
       }],
       areasAvailable: [],
     })
-    renderApp()
+    const { container } = renderApp()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    const addButton = await screen.findByRole('button', { name: 'Add' })
+    addButton.focus()
+    fireEvent.click(addButton)
     expect(await screen.findByRole('heading', { name: 'Layer Feed' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.body).toHaveAttribute('data-scroll-locked', '1')
+    expect(container.querySelector('.store-section')).toHaveTextContent('Layer Feed')
     expect(getProductDetails).toHaveBeenCalledWith(productId)
 
     fireEvent.click(screen.getByRole('button', { name: 'Close product details' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(document.body).not.toHaveAttribute('data-scroll-locked')
+    })
+    expect(addButton).toHaveFocus()
     fireEvent.click(await screen.findByRole('link', { name: 'View Layer Feed details' }))
     expect(await screen.findByRole('heading', { name: 'Layer Feed' })).toBeInTheDocument()
     expect(getProductDetails).toHaveBeenCalledWith(productId)
+    fireEvent.click(screen.getByRole('heading', { name: 'Layer Feed' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('loads the product detail directly by URL', async () => {
+  it('closes the product details modal when the backdrop is clicked', async () => {
+    const productId = '10000000-0000-0000-0000-000000000001'
+    vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
+      items: [{
+        productId,
+        productName: 'Layer Feed',
+        productDescription: 'Complete feed',
+        categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        inStock: true,
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 12,
+      totalPages: 1,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getCategories').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      totalPages: 0,
+    })
+    vi.spyOn(apiModule.ecommerceApi, 'getProductDetails').mockResolvedValue({
+      productId,
+      productName: 'Layer Feed',
+      productDescription: 'Complete feed',
+      categoryId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      inStock: true,
+      unitPrices: [],
+      areasAvailable: [],
+    })
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('link', { name: 'View Layer Feed details' }))
+    const dialog = await screen.findByRole('dialog')
+    const backdrop = dialog.parentElement?.previousElementSibling
+    expect(backdrop).toBeInTheDocument()
+    fireEvent.pointerDown(backdrop!)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('opens a product details modal directly by URL while rendering the Store behind it', async () => {
     const productId = '10000000-0000-0000-0000-000000000001'
     vi.spyOn(apiModule.ecommerceApi, 'getProducts').mockResolvedValue({
       items: [],
@@ -200,9 +255,14 @@ describe('Ecommerce Main', () => {
     renderApp(`/products/${productId}`)
 
     expect(await screen.findByRole('heading', { name: 'Direct Product' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.querySelector('.store-section')).toBeInTheDocument()
     expect(getProductDetails).toHaveBeenCalledWith(productId)
     expect(screen.getByText('No purchase units are currently available.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close product details' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('No products found.')).toBeInTheDocument()
   })
 
   it('keeps the selected unit and quantity in the cart and submits its unit-price ID', async () => {
@@ -264,10 +324,12 @@ describe('Ecommerce Main', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }))
     expect(await screen.findByText('1 Bag of Layer Feed added to your cart.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close product details' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     fireEvent.click(await screen.findByRole('button', { name: 'Open cart, 3 items' }))
 
     expect(screen.getByText('per Box')).toBeInTheDocument()
-    expect(screen.getByText('per Bag')).toBeInTheDocument()
+    expect(screen.getAllByText('per Bag')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Place order' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }))
 

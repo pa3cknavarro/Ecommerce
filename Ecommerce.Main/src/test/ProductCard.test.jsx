@@ -32,15 +32,22 @@ describe('ProductCard category badge', () => {
     expect(screen.getByText('Uncategorized')).toBeInTheDocument()
   })
 
-  it('links the product content to its detail URL and sends Add clicks to the parent', () => {
+  it('routes card and Add interactions through the modal handlers without duplicate clicks', () => {
     const onAdd = vi.fn()
-    render(<MemoryRouter><ProductCard product={product} onAdd={onAdd} /></MemoryRouter>)
+    const onOpen = vi.fn()
+    render(<MemoryRouter><ProductCard product={product} onAdd={onAdd} onOpen={onOpen} /></MemoryRouter>)
 
     expect(screen.getByRole('link', { name: 'View Layer Feed details' })).toHaveAttribute(
       'href',
-      '/products/product-1',
+      '/store?productId=product-1',
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(onAdd).toHaveBeenCalledWith(product)
+    const addButton = screen.getByRole('button', { name: 'Add' })
+    fireEvent.click(addButton)
+    expect(onAdd).toHaveBeenCalledWith(product, addButton)
+    expect(onOpen).not.toHaveBeenCalled()
+
+    const cardLink = screen.getByRole('link', { name: 'View Layer Feed details' })
+    fireEvent.click(cardLink)
+    expect(onOpen).toHaveBeenCalledWith(product, cardLink)
   })
 })
